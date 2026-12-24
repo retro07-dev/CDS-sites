@@ -14,15 +14,15 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Check HTML files against docs/rules.md
+        shell: bash
         run: |
           set -e
           fail=0
-          for f in frontend/*.html; do
-            [ -e "$f" ] || continue
+          while IFS= read -r -d '' f; do
             echo "Checking $f..."
-            if grep -En "letter-spacing:\s*-|-gradient\(|999px|text-transform:\s*uppercase|Instrument Serif|backdrop-filter:|color-mix\(" "$f"; then
+            if grep -En "letter-spacing:\s*-|-gradient\(|border-radius:\s*[^;]*999px|text-transform:\s*uppercase|Instrument Serif|backdrop-filter:|color-mix\(" "$f"; then
               echo "ERROR: $f violates docs/rules.md styling constraints."
               fail=1
             fi
-          done
+          done < <(find frontend -type f -name '*.html' -print0)
           exit $fail

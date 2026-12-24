@@ -41,7 +41,7 @@ Reference document for upgrading [frontend/index.html](../frontend/index.html) f
 | `id` | `UUID` (PK) | Unique product ID |
 | `category` | `TEXT` | `'Cakes'`, `'Cookies'`, `'Brownies'`, `'Chocolates'` |
 | `name` | `TEXT` | Product name |
-| `price` | `INTEGER` | Price in ₹ |
+| `price` | `NUMERIC(10, 2)` | Exact price in INR ₹ (supports fractional rupees) |
 | `is_per_kg` | `BOOLEAN` | `true` for per-kg cakes, `false` for packs/boxes |
 | `note` | `TEXT` | Optional (e.g., `250 g`, `Box of 6`, `Artisanal bar`) |
 | `image_url` | `TEXT` | Cloud storage URL for wheel & spotlight images |
@@ -58,8 +58,8 @@ Reference document for upgrading [frontend/index.html](../frontend/index.html) f
 | `date_needed` | `DATE` | Validated server-side (≥ 48 hours ahead) |
 | `fulfillment_mode` | `TEXT` | `'Pickup'` or `'Delivery'` |
 | `delivery_address` | `TEXT` | Required when `fulfillment_mode = 'Delivery'` |
-| `total_amount` | `INTEGER` | Server-calculated total in ₹ |
-| `advance_amount` | `INTEGER` | 50% advance in ₹ |
+| `total_amount` | `NUMERIC(10, 2)` | Server-calculated total in INR ₹ (2 decimal places) |
+| `advance_amount` | `NUMERIC(10, 2)` | Exact 50% advance in INR ₹ (2 decimal places) |
 | `status` | `TEXT` | `'Pending'`, `'Confirmed'`, `'Completed'`, `'Cancelled'` |
 | `created_at` | `TIMESTAMPTZ` | Order placement timestamp |
 
@@ -76,7 +76,7 @@ Reference document for upgrading [frontend/index.html](../frontend/index.html) f
 | `cake_message` | `TEXT` | Optional, max 40 chars |
 | `special_notes` | `TEXT` | Optional, max 140 chars |
 | `quantity` | `INTEGER` | 1–20 |
-| `unit_price` | `INTEGER` | Price snapshot at order time |
+| `unit_price` | `NUMERIC(10, 2)` | Exact unit price snapshot in INR ₹ |
 
 ### `payments` (Verified Advance Payments)
 | Field | Type | Notes |
@@ -85,7 +85,7 @@ Reference document for upgrading [frontend/index.html](../frontend/index.html) f
 | `order_id` | `TEXT` (FK → `orders.order_id`) | Linked order |
 | `gateway_ref` | `TEXT` | Verified transaction ID from Razorpay/UPI |
 | `method` | `TEXT` | `'UPI'`, `'Card'`, `'Net banking'` |
-| `amount_paid` | `INTEGER` | 50% advance in ₹ |
+| `amount_paid` | `NUMERIC(10, 2)` | Exact 50% advance paid in INR ₹ (Razorpay checkout passes paise `amount * 100`) |
 | `status` | `TEXT` | `'Paid'`, `'Failed'`, `'Refunded'` |
 | `paid_at` | `TIMESTAMPTZ` | Payment confirmation timestamp |
 
@@ -99,7 +99,9 @@ Reference document for upgrading [frontend/index.html](../frontend/index.html) f
 
 ## 4. What We Do When Connecting It (Step-by-Step)
 
-1. **Create database & tables** — Provision a Supabase/Firebase project and create the schema above.
+1. **Create database & tables**
+   - **Supabase (PostgreSQL):** Create a Supabase project and run [backend/schema.sql](../backend/schema.sql) in the SQL Editor (all monetary columns use `NUMERIC(10, 2)` for exact fractional INR `₹` values).
+   - **Firebase (Firestore alternative):** Create a Firebase project and use top-level collections `users`, `menu_items`, `orders` (embedding `items` array directly inside each order document, storing monetary values cleanly as numeric INR amounts or integer paise consistently), `payments`, and `site_settings`. Enforce access via Firestore Security Rules (`request.auth.uid == resource.data.user_id` for customer reads, `request.auth.token.admin == true` for owner writes) and add a composite index on `orders` (`user_id` + `created_at`) and `created_at` for dashboard filtering.
 2. **Replace `localStorage` helpers** — Swap `loadJson` / `saveJson` calls for `menu_items`, `orders`, and `users` with authenticated API queries.
 3. **Enable real authentication** — Connect Email/Phone + Password and Google OAuth; assign `role = 'admin'` only to Priya’s account on the server.
 4. **Apply access control (RLS)** —

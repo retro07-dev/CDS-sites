@@ -107,17 +107,17 @@ body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9
 /* ---------- Section 1: The Bake ---------- */
 #s1 .hero-bg{
   position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
-  opacity:.32;z-index:0;pointer-events:none;user-select:none;
+  opacity:1;filter:brightness(.42) contrast(1.06);z-index:0;pointer-events:none;user-select:none;
 }
-#s1 .big{z-index:2;color:#F5E6D6;opacity:.76;top:48%;text-shadow:0 4px 18px rgba(28,16,9,.32)}
+#s1 .big{z-index:2;color:#F5E6D6;opacity:1;top:48%}
 #s1 .big .ln:not(.ln-alt){font:500 clamp(1.25rem,3vw,2.55rem)/1.15 var(--display);letter-spacing:.02em}
 #s1 .big .ln:first-child{transform:translateX(-14%);margin-bottom:-.25em}
 #s1 .big .ln:last-child{transform:translateX(6%);margin-top:-.25em}
 #s1 canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 #s1 .copy{position:absolute;left:clamp(1.2rem,4vw,3.5rem);bottom:clamp(1.5rem,6vh,3.5rem);max-width:34ch;z-index:3}
-#s1 .copy p{margin:0 0 1.2rem;font-size:1.08rem;font-weight:500;color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9,.65)}
-#s1 .copy .btn{text-shadow:0 1px 6px rgba(28,16,9,.45);border-color:#FFFDF9}
-#s1 .copy .btn:hover{text-shadow:none}
+#s1 .copy p{margin:0 0 1.2rem;font-size:1.08rem;font-weight:500;color:#FFFDF9}
+#s1 .copy .btn{border-color:#FFFDF9}
+#s1 .copy .btn:hover{color:var(--brown)}
 
 /* ---------- Section 2: From our kitchen (Interactive Radial Wheel) ---------- */
 #s2 .wrap{
@@ -924,6 +924,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
     </div>
 
     <div id="pane-orders" class="admin-pane active">
+      <p class="err" id="adminOrdersErr"></p>
       <div class="orders-list" id="adminOrdersList"></div>
     </div>
 
@@ -1026,12 +1027,28 @@ function loadJson(key, fallback){
   catch { return fallback; }
 }
 function saveJson(key, val){
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch { return false; }
+}
+function transactOrders(mutator){
+  const run = () => {
+    const latest = loadJson(STORAGE_KEYS.orders, []);
+    const next = Array.isArray(latest) ? latest : [];
+    const changed = mutator(next);
+    if (changed === false) return { ok: false, orders };
+    const ok = saveJson(STORAGE_KEYS.orders, next);
+    if (ok) orders = next;
+    return { ok, orders };
+  };
+  if (navigator.locks?.request){
+    return navigator.locks.request("cs_orders_lock", run);
+  }
+  return Promise.resolve(run());
 }
 
 let MENU = loadJson(STORAGE_KEYS.menu, structuredClone(DEFAULT_MENU));
 (MENU.Cakes || []).forEach(c => {
-  if ((c.n === "Blackcurrant" || c.n === "Hazelnut") && !c.kg){ c.kg = true; delete c.note; }
+  if ((c.n === "Blackcurrant" || c.n === "Hazelnut") && typeof c.kg !== "boolean"){ c.kg = true; delete c.note; }
 });
 (MENU.Cookies || []).forEach(c => {
   if (c.note === "250 g") c.note = "250 g / 500 g";
@@ -1144,9 +1161,19 @@ function anyDialogOpen(){ return Boolean(document.querySelector("dialog[open]"))
 
 function go(i){
   i = Math.max(0, Math.min(secs.length - 1, i));
+  const prevFocused = secs.findIndex((s, k) => k !== i && s.contains(document.activeElement));
   cur = i;
   $("deck").style.transform = `translateY(-${i * 100}%)`;
-  secs.forEach((s, k) => s.classList.toggle("on", k === i));
+  secs.forEach((s, k) => {
+    const active = k === i;
+    s.classList.toggle("on", active);
+    s.inert = !active;
+    s.setAttribute("aria-hidden", String(!active));
+  });
+  if (prevFocused !== -1){
+    secs[i].setAttribute("tabindex", "-1");
+    secs[i].focus({preventScroll: true});
+  }
   document.body.dataset.t = secs[i].dataset.t;
   document.querySelectorAll("header.top nav a").forEach(a => {
     a.setAttribute("aria-current", +a.dataset.go === i);
@@ -1154,8 +1181,17 @@ function go(i){
   if (i === 0) startSprinkles(); else stopSprinkles();
 }
 
+function canScrollY(el, dy){
+  if (!el || el.scrollHeight <= el.clientHeight + 2) return false;
+  if (dy > 0) return el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+  if (dy < 0) return el.scrollTop > 2;
+  return false;
+}
+
 addEventListener("wheel", e => {
   if (anyDialogOpen()) return;
+  const scroller = e.target.closest?.("#s2 .menu, #s2 .wrap, #s3 .wrap, #s4 .wrap");
+  if (canScrollY(scroller, e.deltaY)) return;
   e.preventDefault();
   const now = Date.now();
   if (now - lastEvt > 200) locked = false;
@@ -1187,7 +1223,7 @@ addEventListener("touchend", e => {
 }, {passive:true});
 
 addEventListener("keydown", e => {
-  if (anyDialogOpen() || e.target.matches("input,select,textarea")) return;
+  if (e.defaultPrevented || anyDialogOpen() || e.target.closest("dialog, button, a, summary, [role='tab'], [role='button'], [contenteditable]") || e.target.matches("input,select,textarea,button,a")) return;
   if (["ArrowDown","PageDown"," "].includes(e.key)) { e.preventDefault(); go(cur + 1); }
   else if (["ArrowUp","PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
   else if (e.key === "Home") go(0);
@@ -1535,24 +1571,60 @@ const tabs = [...document.querySelectorAll("#tabs [role=tab]")];
 function renderMenuList(){
   const isAdmin = session?.role === "admin";
   const list = MENU[activeCat] || [];
-  $("menu").classList.toggle("compact", list.length > 5);
-  $("menu").innerHTML = list.map((it, i) => {
+  const menuEl = $("menu");
+  menuEl.classList.toggle("compact", list.length > 5);
+  menuEl.replaceChildren();
+  if (!list.length){
+    const empty = document.createElement("li");
+    empty.className = "hint";
+    empty.textContent = "No items in this category yet.";
+    menuEl.appendChild(empty);
+    return;
+  }
+  list.forEach((it, i) => {
     const oos = it.inStock === false;
-    const isSel = i === selectedProdIdx;
-    const priceTxt = activeCat === "Cookies"
+    const li = document.createElement("li");
+    if (i === selectedProdIdx) li.className = "active";
+    li.dataset.lidx = String(i);
+    li.style.setProperty("--i", String(i));
+
+    const left = document.createElement("span");
+    const nameSpan = document.createElement("span");
+    nameSpan.className = `m-name${oos ? " oos" : ""}`;
+    nameSpan.textContent = it.n;
+    left.appendChild(nameSpan);
+    if (it.note){
+      const small = document.createElement("small");
+      small.textContent = it.note;
+      left.appendChild(small);
+    }
+
+    const right = document.createElement("span");
+    right.className = "m-right";
+    const priceB = document.createElement("b");
+    priceB.textContent = activeCat === "Cookies"
       ? `${rupee(it.p)} / ${rupee(it.p * 2)}`
       : `${rupee(it.p)}${it.kg ? " / kg" : ""}`;
-    return `
-    <li class="${isSel ? "active" : ""}" data-lidx="${i}" style="--i:${i}">
-      <span><span class="m-name${oos ? " oos" : ""}">${it.n}</span>${it.note ? `<small>${it.note}</small>` : ""}</span>
-      <span class="m-right">
-        <b>${priceTxt}</b>
-        ${oos
-          ? `<span class="oos-txt">Out of stock</span>`
-          : (isAdmin ? "" : `<button type="button" class="pick" data-pick-cat="${activeCat}" data-pick-name="${it.n}">Order</button>`)}
-      </span>
-    </li>`;
-  }).join("") || `<li class="hint">No items in this category yet.</li>`;
+    right.appendChild(priceB);
+
+    if (oos){
+      const oosSpan = document.createElement("span");
+      oosSpan.className = "oos-txt";
+      oosSpan.textContent = "Out of stock";
+      right.appendChild(oosSpan);
+    } else if (!isAdmin){
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pick";
+      btn.textContent = "Order";
+      btn.setAttribute("data-pick-cat", activeCat);
+      btn.setAttribute("data-pick-name", it.n);
+      right.appendChild(btn);
+    }
+
+    li.append(left, right);
+    menuEl.appendChild(li);
+  });
 }
 
 function updateMenuSelection(){
@@ -1636,6 +1708,7 @@ function openOrderFlow(type = "", flavour = ""){
     openLoginModal("Please sign in first to start ordering and add items to your cart.");
     return;
   }
+  refreshOrderMinDate();
   $("orderComplete").classList.add("hidden");
   $("orderBuilderWrap").classList.remove("hidden");
   if (type && MENU[type]) setItemType(type, flavour);
@@ -1649,6 +1722,7 @@ $("navLogin").addEventListener("click", () => {
 $("navMyOrders").addEventListener("click", () => { renderMyOrders(); $("myOrdersDlg").showModal(); });
 $("navAdmin").addEventListener("click", () => { renderAdmin(); $("adminDlg").showModal(); });
 $("navLogout").addEventListener("click", () => {
+  cancelPendingOrder();
   session = null;
   cart = [];
   pendingOrderIntent = null;
@@ -1667,6 +1741,10 @@ let loginOwnerMode = false;
 function normalizeCustomerKey(raw){
   const t = raw.trim().toLowerCase();
   return t.includes("@") ? t : t.replace(/\D/g, "");
+}
+
+function getSessionCustomerKey(){
+  return session?.key || (session ? normalizeCustomerKey(session.email || session.phone || "") : "");
 }
 
 function findCustomer(raw){
@@ -1739,6 +1817,7 @@ $("googleSignInBtn").addEventListener("click", () => {
   const demoEmail = "ananya.rao@gmail.com";
   const demoName = "Ananya Rao";
   let existing = findCustomer(demoEmail);
+  let created = false;
   if (!existing){
     existing = {
       key: demoEmail,
@@ -1749,17 +1828,30 @@ $("googleSignInBtn").addEventListener("click", () => {
       provider: "google"
     };
     customers.push(existing);
-    saveJson(STORAGE_KEYS.customers, customers);
+    created = true;
+    if (!saveJson(STORAGE_KEYS.customers, customers)){
+      customers.pop();
+      $("loginErr").textContent = "Could not save your account (browser storage unavailable).";
+      return;
+    }
   }
-  session = { role: "customer", name: existing.name, phone: existing.phone || "", email: existing.email, provider: "google" };
-  saveJson(STORAGE_KEYS.session, session);
+  const prevSession = session;
+  session = { role: "customer", key: existing.key, name: existing.name, phone: existing.phone || "", email: existing.email, provider: "google" };
+  if (!saveJson(STORAGE_KEYS.session, session)){
+    session = prevSession;
+    if (created){ customers.pop(); saveJson(STORAGE_KEYS.customers, customers); }
+    $("loginErr").textContent = "Could not save sign-in session (browser storage unavailable).";
+    return;
+  }
   $("name").value = existing.name;
   if (existing.phone) $("phone").value = existing.phone;
+  const intent = pendingOrderIntent;
+  pendingOrderIntent = null;
   $("unifiedLoginForm").reset();
   applyLoginMode(false);
   $("loginDlg").close();
   syncSessionUI();
-  pendingOrderIntent = null;
+  if (intent) openOrderFlow(intent.type || "", intent.flavour || "");
 });
 
 $("unifiedLoginForm").addEventListener("submit", e => {
@@ -1773,10 +1865,15 @@ $("unifiedLoginForm").addEventListener("submit", e => {
       $("loginErr").textContent = "Invalid owner email or password.";
       return;
     }
+    const prevSession = session;
+    session = {role:"admin", email:id.toLowerCase()};
+    if (!saveJson(STORAGE_KEYS.session, session)){
+      session = prevSession;
+      $("loginErr").textContent = "Could not save sign-in session (browser storage unavailable).";
+      return;
+    }
     $("loginErr").textContent = "";
     pendingOrderIntent = null;
-    session = {role:"admin", email:id.toLowerCase()};
-    saveJson(STORAGE_KEYS.session, session);
     $("unifiedLoginForm").reset();
     applyLoginMode(false);
     $("loginDlg").close();
@@ -1796,6 +1893,7 @@ $("unifiedLoginForm").addEventListener("submit", e => {
   }
 
   let account = findCustomer(id);
+  let created = false;
   if (account){
     if (account.provider === "google"){
       $("loginErr").textContent = "This email uses Google sign-in. Click Continue with Google above.";
@@ -1821,29 +1919,65 @@ $("unifiedLoginForm").addEventListener("submit", e => {
       provider: "local"
     };
     customers.push(account);
-    saveJson(STORAGE_KEYS.customers, customers);
+    created = true;
+    if (!saveJson(STORAGE_KEYS.customers, customers)){
+      customers.pop();
+      $("loginErr").textContent = "Could not register account (browser storage unavailable).";
+      return;
+    }
   }
 
+  const prevSession = session;
+  session = { role: "customer", key: account.key, name: account.name, phone: account.phone || "", email: account.email || "", provider: "local" };
+  if (!saveJson(STORAGE_KEYS.session, session)){
+    session = prevSession;
+    if (created){ customers.pop(); saveJson(STORAGE_KEYS.customers, customers); }
+    $("loginErr").textContent = "Could not save sign-in session (browser storage unavailable).";
+    return;
+  }
   $("loginErr").textContent = "";
-  session = { role: "customer", name: account.name, phone: account.phone || "", email: account.email || "", provider: "local" };
-  saveJson(STORAGE_KEYS.session, session);
   $("name").value = account.name;
   if (account.phone) $("phone").value = account.phone;
+  const intent = pendingOrderIntent;
+  pendingOrderIntent = null;
   $("unifiedLoginForm").reset();
   applyLoginMode(false);
   $("loginDlg").close();
   syncSessionUI();
-  const intent = pendingOrderIntent;
-  pendingOrderIntent = null;
-  if (intent?.type && MENU[intent.type]) setItemType(intent.type, intent.flavour);
+  if (intent) openOrderFlow(intent.type || "", intent.flavour || "");
 });
 
 /* Multi-item Order Builder & Cart */
 let cart = [];
 let currentQty = 1;
+let orderAttemptSeq = 0;
+let pendingOrderTimer = null;
 
-const earliest = new Date(Date.now() + 48 * 3600e3), pad = n => String(n).padStart(2, "0");
-$("date").min = `${earliest.getFullYear()}-${pad(earliest.getMonth()+1)}-${pad(earliest.getDate())}`;
+function cancelPendingOrder(){
+  orderAttemptSeq++;
+  if (pendingOrderTimer){
+    clearTimeout(pendingOrderTimer);
+    pendingOrderTimer = null;
+  }
+  const btn = $("orderSubmitBtn");
+  if (btn && btn.disabled){
+    btn.disabled = false;
+    updateReceipt();
+  }
+}
+$("orderDlg").addEventListener("close", cancelPendingOrder);
+
+const pad = n => String(n).padStart(2, "0");
+function getMinOrderDate(){
+  const d = new Date(Date.now() + 48 * 3600e3);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function refreshOrderMinDate(){
+  const min = getMinOrderDate();
+  $("date").min = min;
+  return min;
+}
+refreshOrderMinDate();
 
 const needsDiet = type => type === "Cakes" || type === "Brownies";
 
@@ -1906,20 +2040,28 @@ function getDraftItem(){
   };
 }
 
-function validateItemBuilder(){
+function getItemValidationState(){
   const type = $("itemType").value, flavour = $("flavour").value;
   const isCake = type === "Cakes", isCookie = type === "Cookies", hasDiet = needsDiet(type);
   const weight = document.querySelector('input[name="weight"]:checked')?.value || "";
   const packSize = document.querySelector('input[name="packSize"]:checked')?.value || "";
   const diet = document.querySelector('input[name="diet"]:checked')?.value || "";
+  const errors = {
+    itemType: !type ? "Choose an item type." : "",
+    flavour: !flavour ? "Choose a flavour." : "",
+    weight: isCake && !weight ? "Choose a weight." : "",
+    packSize: isCookie && !packSize ? "Choose a pack size." : "",
+    diet: hasDiet && !diet ? "Choose egg or eggless." : ""
+  };
   let ok = true, first = null;
-  const check = (k, bad, msg) => { $("e-"+k).textContent = bad ? msg : ""; if (bad){ ok = false; first ??= k; } };
-  check("itemType", !type, "Choose an item type.");
-  check("flavour", !flavour, "Choose a flavour.");
-  check("weight", isCake && !weight, "Choose a weight.");
-  check("packSize", isCookie && !packSize, "Choose a pack size.");
-  check("diet", hasDiet && !diet, "Choose egg or eggless.");
-  return {ok, first};
+  Object.entries(errors).forEach(([k, msg]) => { if (msg){ ok = false; first ??= k; } });
+  return { ok, first, errors };
+}
+
+function validateItemBuilder(){
+  const res = getItemValidationState();
+  Object.entries(res.errors).forEach(([k, msg]) => { $("e-"+k).textContent = msg; });
+  return { ok: res.ok, first: res.first };
 }
 
 function mergeCartItem(list, item){
@@ -1969,36 +2111,80 @@ function formatItemSummary(it){
   return parts.join(" · ");
 }
 
+function buildOrderLi(titleText, priceText, subText, withControlsIdx = null){
+  const li = document.createElement("li");
+  const line = document.createElement("div"); line.className = "rc-line";
+  const lSpan = document.createElement("span"); lSpan.textContent = titleText;
+  const rSpan = document.createElement("span"); rSpan.textContent = priceText;
+  line.append(lSpan, rSpan);
+  li.appendChild(line);
+
+  if (subText){
+    const sub = document.createElement("div"); sub.className = "rc-sub";
+    sub.textContent = subText;
+    li.appendChild(sub);
+  }
+  if (withControlsIdx !== null){
+    const ctrl = document.createElement("div"); ctrl.className = "rc-ctrl";
+    [["dec","−",""],["inc","+",""],["rm","Remove","rm"]].forEach(([act, label, cls]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      if (cls) b.className = cls;
+      b.dataset.idx = String(withControlsIdx);
+      b.dataset.act = act;
+      b.textContent = label;
+      ctrl.appendChild(b);
+    });
+    li.appendChild(ctrl);
+  }
+  return li;
+}
+
 function updateReceipt(){
-  const draft = getDraftItem(), hasCart = cart.length > 0;
+  const draft = getDraftItem();
+  const draftComplete = Boolean(draft && getItemValidationState().ok);
+  const finalItems = getFinalItems();
+  const hasCart = cart.length > 0;
   $("clearCartBtn").classList.toggle("hidden", !hasCart);
-  let html = "", total = 0;
+
+  const listEl = $("rcItems");
+  listEl.replaceChildren();
+  let total = 0;
+  finalItems.forEach(it => { total += it.unitPrice * it.qty; });
 
   if (hasCart){
-    html += cart.map((it, idx) => {
-      const lt = it.unitPrice * it.qty; total += lt;
-      return `<li>
-        <div class="rc-line"><span>${it.qty} × ${it.flavour}</span><span>${rupee(lt)}</span></div>
-        <div class="rc-sub">${formatItemSummary(it)}</div>
-        <div class="rc-ctrl">
-          <button type="button" data-idx="${idx}" data-act="dec">−</button>
-          <button type="button" data-idx="${idx}" data-act="inc">+</button>
-          <button type="button" class="rm" data-idx="${idx}" data-act="rm">Remove</button>
-        </div>
-      </li>`;
-    }).join("");
+    cart.forEach((it, idx) => {
+      listEl.appendChild(buildOrderLi(`${it.qty} × ${it.flavour}`, rupee(it.unitPrice * it.qty), formatItemSummary(it), idx));
+    });
   }
   if (draft){
-    const dt = draft.unitPrice * draft.qty; total += dt;
-    html += `<li style="opacity:${hasCart ? ".78" : "1"}">
-      <div class="rc-line"><span>${draft.qty} × ${draft.flavour}</span><span>${rupee(dt)}</span></div>
-      <div class="rc-sub">${formatItemSummary(draft) || "Select options"}</div>
-    </li>`;
+    if (draftComplete){
+      const matchCart = cart.find(it =>
+        it.type === draft.type && it.flavour === draft.flavour && it.weight === draft.weight &&
+        (it.packSize || "") === (draft.packSize || "") && it.diet === draft.diet &&
+        it.msg === draft.msg && it.notes === draft.notes
+      );
+      const effectiveQty = matchCart ? Math.max(0, Math.min(20, matchCart.qty + draft.qty) - matchCart.qty) : draft.qty;
+      const noteText = matchCart && effectiveQty < draft.qty
+        ? `${formatItemSummary(draft)} (max 20 per item; +${effectiveQty} included)`
+        : formatItemSummary(draft);
+      const li = buildOrderLi(`${effectiveQty} × ${draft.flavour} (draft)`, rupee(draft.unitPrice * effectiveQty), noteText);
+      if (hasCart) li.style.opacity = ".78";
+      listEl.appendChild(li);
+    } else {
+      const li = buildOrderLi(`${draft.qty} × ${draft.flavour} (incomplete)`, "", "Complete item options to include this draft");
+      li.style.opacity = ".68";
+      listEl.appendChild(li);
+    }
   }
   if (document.querySelector('input[name="mode"]:checked')?.value === "Delivery"){
-    html += `<li><div class="rc-line"><span>Delivery</span><span>Extra</span></div></li>`;
+    listEl.appendChild(buildOrderLi("Delivery", "Extra", ""));
   }
-  $("rcItems").innerHTML = html || `<li class="hint">Nothing chosen yet.</li>`;
+  if (!listEl.children.length){
+    const hint = document.createElement("li"); hint.className = "hint"; hint.textContent = "Nothing chosen yet.";
+    listEl.appendChild(hint);
+  }
+
   $("rcTotal").textContent = rupee(total);
   const advNum = Math.round(total / 2);
   const adv = rupee(advNum);
@@ -2030,17 +2216,33 @@ document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener(
 function getFinalItems(){
   const list = cart.map(it => ({...it}));
   const draft = getDraftItem();
-  if (list.length > 0){
-    const {ok} = validateItemBuilder();
-    if (draft && ok) mergeCartItem(list, draft);
-    return list;
+  if (draft && getItemValidationState().ok){
+    mergeCartItem(list, draft);
   }
-  return draft ? [draft] : [];
+  return list;
 }
 
 function normalizeWaPhone(raw){
   const digits = raw.replace(/\D/g, "");
   return digits.length === 10 ? "91" + digits : digits;
+}
+
+function buildWaUrl(orderText){
+  const bakeryWa = (SITE_CONFIG.whatsappNumber || "").replace(/\D/g, "");
+  const encoded = encodeURIComponent(orderText);
+  return /^\d{10,15}$/.test(bakeryWa) ? `https://wa.me/${bakeryWa}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
+function showWhatsappFallback(statusEl, msg, waUrl, linkText){
+  statusEl.replaceChildren(document.createTextNode(msg + " "));
+  const a = document.createElement("a");
+  a.href = waUrl;
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.style.color = "var(--berry)";
+  a.style.fontWeight = "700";
+  a.textContent = linkText;
+  statusEl.appendChild(a);
 }
 
 $("orderForm").addEventListener("submit", e => {
@@ -2052,14 +2254,16 @@ $("orderForm").addEventListener("submit", e => {
   let ok = true, first = null;
   const check = (k, bad, msg) => { $("e-"+k).textContent = bad ? msg : ""; if (bad){ ok = false; first ??= k; } };
 
-  if (cart.length === 0){
+  const hasDraftInput = Boolean($("itemType").value || $("flavour").value);
+  if (cart.length === 0 || hasDraftInput){
     const ic = validateItemBuilder();
     if (!ic.ok){ ok = false; first ??= ic.first; }
   } else { ["itemType","flavour","weight","packSize","diet"].forEach(k => $("e-"+k).textContent = ""); }
 
+  const minDate = refreshOrderMinDate();
   check("name", !v("name"), "Please enter your name.");
   check("phone", !/^[0-9+ ]{10,15}$/.test(v("phone")), "Enter 10 to 15 digits.");
-  check("date", !v("date") || v("date") < $("date").min, "Choose a date at least 48 hours away.");
+  check("date", !v("date") || v("date") < minDate, "Choose a date at least 48 hours away.");
   check("mode", !mode, "Choose pickup or delivery.");
   check("address", mode === "Delivery" && !v("address"), "Enter a delivery address.");
 
@@ -2083,50 +2287,81 @@ $("orderForm").addEventListener("submit", e => {
     return;
   }
 
+  const attemptId = ++orderAttemptSeq;
+  const snapshot = {
+    items: getFinalItems(),
+    customerKey: getSessionCustomerKey(),
+    name: v("name"),
+    phoneRaw: v("phone"),
+    phoneWa: normalizeWaPhone(v("phone")),
+    date: v("date"),
+    mode,
+    address: mode === "Delivery" ? v("address") : "",
+    payMethod
+  };
+  if (!snapshot.items.length){
+    $("status").textContent = "Add at least one item before completing your order.";
+    return;
+  }
+
   const submitBtn = $("orderSubmitBtn");
   submitBtn.disabled = true;
   submitBtn.textContent = "Processing sample payment...";
 
-  setTimeout(() => {
-    const items = getFinalItems();
+  pendingOrderTimer = setTimeout(async () => {
+    pendingOrderTimer = null;
+    if (attemptId !== orderAttemptSeq || !$("orderDlg").open || session?.role !== "customer"){
+      submitBtn.disabled = false;
+      updateReceipt();
+      return;
+    }
+
     const orderId = `CS-${Math.floor(1000 + Math.random() * 9000)}`;
     const payRef = `PAY-${Math.floor(100000 + Math.random() * 900000)}`;
     let total = 0;
-    items.forEach(it => { total += it.unitPrice * it.qty; });
+    snapshot.items.forEach(it => { total += it.unitPrice * it.qty; });
     const adv = Math.round(total / 2);
 
-    const itemLines = items.map((it, i) => `${i+1}. ${it.qty} × ${it.flavour} (${it.type}) · ${formatItemSummary(it)} · ${rupee(it.unitPrice * it.qty)}`);
+    const itemLines = snapshot.items.map((it, i) => `${i+1}. ${it.qty} × ${it.flavour} (${it.type}) · ${formatItemSummary(it)} · ${rupee(it.unitPrice * it.qty)}`);
     const orderText = [
-      `*Crumb Story order (${orderId})*`, `Name: ${v("name")}`, `Phone: ${v("phone")}`, `Date needed: ${v("date")}`,
+      `*Crumb Story order (${orderId})*`, `Name: ${snapshot.name}`, `Phone: ${snapshot.phoneRaw}`, `Date needed: ${snapshot.date}`,
       "", "*Items:*", ...itemLines, "", `Estimated total: ${rupee(total)}`, `50% advance paid (demo): ${rupee(adv)}`,
-      `Payment: ${payMethod} · Ref: ${payRef}`,
-      `Pickup or delivery: ${mode}`, mode === "Delivery" ? `Delivery address: ${v("address")}` : null
+      `Payment: ${snapshot.payMethod} · Ref: ${payRef}`,
+      `Pickup or delivery: ${snapshot.mode}`, snapshot.mode === "Delivery" ? `Delivery address: ${snapshot.address}` : null
     ].filter(l => l !== null).join("\n");
 
     const payload = {
-      orderId, createdAt: new Date().toISOString(), name: v("name"), phone: normalizeWaPhone(v("phone")),
-      date: v("date"), mode, address: mode === "Delivery" ? v("address") : "", items, total, advance: adv,
-      paymentMethod: payMethod, paymentRef: payRef, paymentStatus: "50% advance paid (demo)",
+      orderId, createdAt: new Date().toISOString(), customerKey: snapshot.customerKey,
+      name: snapshot.name, phone: snapshot.phoneWa,
+      date: snapshot.date, mode: snapshot.mode, address: snapshot.address,
+      items: snapshot.items, total, advance: adv,
+      paymentMethod: snapshot.payMethod, paymentRef: payRef, paymentStatus: "50% advance paid (demo)",
       status: "Confirmed", message: orderText
     };
-    orders.unshift(payload);
-    saveJson(STORAGE_KEYS.orders, orders);
+
+    const res = await transactOrders(list => { list.unshift(payload); });
+    if (!res.ok){
+      submitBtn.disabled = false;
+      updateReceipt();
+      $("status").textContent = "Could not save your order (browser storage unavailable). Your order details are preserved for retry.";
+      return;
+    }
 
     $("ocId").textContent = orderId;
     $("ocMeta").replaceChildren();
     [
-      ["Name", v("name")],
-      ["Phone", v("phone")],
-      ["Date needed", v("date")],
-      ["Option", mode + (mode === "Delivery" ? `: ${v("address")}` : "")],
-      ["Payment", `${payMethod} · ${rupee(adv)} paid (demo) · Ref ${payRef}`]
+      ["Name", snapshot.name],
+      ["Phone", snapshot.phoneRaw],
+      ["Date needed", snapshot.date],
+      ["Option", snapshot.mode + (snapshot.mode === "Delivery" ? `: ${snapshot.address}` : "")],
+      ["Payment", `${snapshot.payMethod} · ${rupee(adv)} paid (demo) · Ref ${payRef}`]
     ].forEach(([l, val]) => {
       const p = document.createElement("p"); p.style.margin = ".2rem 0";
       const b = document.createElement("strong"); b.textContent = `${l}: `;
       p.append(b, val); $("ocMeta").appendChild(p);
     });
     $("ocItems").replaceChildren();
-    items.forEach(it => {
+    snapshot.items.forEach(it => {
       const li = document.createElement("li");
       const l = document.createElement("span"); l.textContent = `${it.qty} × ${it.flavour} (${formatItemSummary(it)})`;
       const r = document.createElement("span"); r.textContent = rupee(it.unitPrice * it.qty);
@@ -2135,23 +2370,34 @@ $("orderForm").addEventListener("submit", e => {
     $("ocTotal").textContent = rupee(total);
     $("ocAdv").textContent = rupee(adv);
 
+    /* Clear active cart, draft, and form only after persistence succeeds */
+    cart = [];
+    $("orderForm").reset();
+    if (session?.role === "customer"){ $("name").value = session.name || ""; $("phone").value = session.phone || ""; }
+    resetItemBuilder();
+    $("addrWrap").classList.add("hidden");
+    ["payUpiWrap","payCardWrap","payBankWrap"].forEach(id => $(id).classList.add("hidden"));
+    $("status").textContent = "";
     submitBtn.disabled = false;
     updateReceipt();
     $("orderBuilderWrap").classList.add("hidden");
     $("orderComplete").classList.remove("hidden");
 
+    const waUrl = buildWaUrl(orderText);
     if (SITE_CONFIG.whatsappApiEndpoint){
       $("ocStatus").textContent = "Sending order details to your WhatsApp...";
       fetch(SITE_CONFIG.whatsappApiEndpoint, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload) })
-        .then(res => { if (!res.ok) throw new Error(); $("ocStatus").textContent = `Order details sent to WhatsApp (+${payload.phone}).`; })
-        .catch(() => { $("ocStatus").textContent = "Order placed, but automatic WhatsApp delivery failed."; });
+        .then(r => { if (!r.ok) throw new Error(); $("ocStatus").textContent = `Order details sent to WhatsApp (+${payload.phone}).`; })
+        .catch(() => { showWhatsappFallback($("ocStatus"), "Automatic WhatsApp delivery failed.", waUrl, "Send via WhatsApp instead →"); });
     } else {
-      $("ocStatus").textContent = "Automatic WhatsApp delivery requires a WhatsApp Business API backend set in SITE_CONFIG.whatsappApiEndpoint.";
+      window.open(waUrl, "_blank", "noopener");
+      showWhatsappFallback($("ocStatus"), "WhatsApp opened with your order details.", waUrl, "Open WhatsApp again →");
     }
   }, reduce ? 0 : 650);
 });
 
 $("ocNewBtn").addEventListener("click", () => {
+  cancelPendingOrder();
   cart = [];
   $("orderForm").reset();
   if (session?.role === "customer"){ $("name").value = session.name || ""; $("phone").value = session.phone || ""; }
@@ -2194,14 +2440,30 @@ function createOrderCard(ord, isAdmin = false){
 
   const foot = document.createElement("div"); foot.className = "order-card-foot";
   const totals = document.createElement("span");
-  totals.innerHTML = `Total: <strong>${rupee(ord.total)}</strong> · 50% advance: <strong>${rupee(ord.advance)}</strong>`;
+  const totalStrong = document.createElement("strong"); totalStrong.textContent = rupee(ord.total);
+  const advStrong = document.createElement("strong"); advStrong.textContent = rupee(ord.advance);
+  totals.append("Total: ", totalStrong, " · 50% advance: ", advStrong);
   foot.appendChild(totals);
 
   if (isAdmin){
     const sel = document.createElement("select");
+    sel.setAttribute("aria-label", `Order status for ${ord.orderId}`);
     ["Pending","Confirmed","Completed","Cancelled"].forEach(v => { const o = new Option(v, v); if (ord.status === v) o.selected = true; sel.add(o); });
-    sel.addEventListener("change", () => {
-      ord.status = sel.value; saveJson(STORAGE_KEYS.orders, orders);
+    sel.addEventListener("change", async () => {
+      const prevStatus = ord.status;
+      const nextStatus = sel.value;
+      const res = await transactOrders(list => {
+        const target = list.find(o => o.orderId === ord.orderId);
+        if (!target) return false;
+        target.status = nextStatus;
+      });
+      if (!res.ok){
+        sel.value = prevStatus;
+        $("adminOrdersErr").textContent = "Could not save order status change (browser storage unavailable).";
+        return;
+      }
+      $("adminOrdersErr").textContent = "";
+      ord.status = nextStatus;
       st.textContent = ord.status; st.style.color = ord.status === "Cancelled" ? "var(--muted)" : "var(--berry)";
       renderSummary();
     });
@@ -2213,11 +2475,13 @@ function createOrderCard(ord, isAdmin = false){
 
 function renderMyOrders(){
   if (session?.role !== "customer") return;
-  $("myOrdersSub").textContent = `Showing orders for ${session.name} (${session.phone}).`;
-  const target = normalizeWaPhone(session.phone);
-  const mine = orders.filter(o => normalizeWaPhone(o.phone) === target);
+  const custKey = getSessionCustomerKey();
+  const custPhone = session.phone ? normalizeWaPhone(session.phone) : "";
+  const idLabel = session.email || session.phone || custKey;
+  $("myOrdersSub").textContent = idLabel ? `Showing orders for ${session.name} (${idLabel}).` : `Showing orders for ${session.name}.`;
+  const mine = orders.filter(o => o.customerKey ? o.customerKey === custKey : (custPhone && normalizeWaPhone(o.phone) === custPhone));
   const wrap = $("myOrdersList"); wrap.replaceChildren();
-  if (!mine.length){ const p = document.createElement("p"); p.className = "hint"; p.textContent = "No orders placed with this phone number yet."; wrap.appendChild(p); return; }
+  if (!mine.length){ const p = document.createElement("p"); p.className = "hint"; p.textContent = "No orders placed with this account yet."; wrap.appendChild(p); return; }
   mine.forEach(o => wrap.appendChild(createOrderCard(o, false)));
 }
 
@@ -2230,14 +2494,16 @@ adminTabs.forEach(b => b.addEventListener("click", () => {
 
 let editingMenuKey = null;
 function syncStorefrontMenu(cat){
-  saveJson(STORAGE_KEYS.menu, MENU);
+  if (!saveJson(STORAGE_KEYS.menu, MENU)) return false;
   lastRenderedCat = null;
   renderAdminMenu();
   showCat(document.querySelector("#tabs [aria-selected='true']")?.dataset.cat || "Cakes");
   if ($("itemType").value === cat) setItemType(cat);
+  return true;
 }
 
 function renderAdminOrders(){
+  $("adminOrdersErr").textContent = "";
   const wrap = $("adminOrdersList"); wrap.replaceChildren();
   if (!orders.length){ const p = document.createElement("p"); p.className = "hint"; p.textContent = "No orders received yet."; wrap.appendChild(p); return; }
   orders.forEach(o => wrap.appendChild(createOrderCard(o, true)));
@@ -2249,6 +2515,7 @@ function renderAdminMenu(){
     const sec = document.createElement("div"); sec.className = "stock-cat";
     const h3 = document.createElement("h3"); h3.textContent = cat;
     const list = document.createElement("div"); list.className = "stock-list";
+    const catId = cat.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
     MENU[cat].forEach((it, idx) => {
       const oos = it.inStock === false, key = `${cat}:${idx}`;
@@ -2258,21 +2525,25 @@ function renderAdminMenu(){
         const form = document.createElement("form"); form.className = "stock-edit-form"; form.noValidate = true;
         const grid = document.createElement("div"); grid.className = "row";
 
+        const idName = `edit-${catId}-${idx}-name`;
         const f1 = document.createElement("div"); f1.className = "f";
-        const l1 = document.createElement("label"); l1.textContent = "Item name";
-        const i1 = document.createElement("input"); i1.type = "text"; i1.value = it.n; f1.append(l1, i1);
+        const l1 = document.createElement("label"); l1.htmlFor = idName; l1.textContent = "Item name";
+        const i1 = document.createElement("input"); i1.id = idName; i1.type = "text"; i1.value = it.n; f1.append(l1, i1);
 
+        const idPrice = `edit-${catId}-${idx}-price`;
         const f2 = document.createElement("div"); f2.className = "f";
-        const l2 = document.createElement("label"); l2.textContent = "Price (₹)";
-        const i2 = document.createElement("input"); i2.type = "number"; i2.min = "1"; i2.value = String(it.p); f2.append(l2, i2);
+        const l2 = document.createElement("label"); l2.htmlFor = idPrice; l2.textContent = "Price (₹)";
+        const i2 = document.createElement("input"); i2.id = idPrice; i2.type = "number"; i2.min = "1"; i2.value = String(it.p); f2.append(l2, i2);
 
+        const idPricing = `edit-${catId}-${idx}-pricing`;
         const f3 = document.createElement("div"); f3.className = "f";
-        const l3 = document.createElement("label"); l3.textContent = "Pricing";
-        const s3 = document.createElement("select"); s3.add(new Option("Fixed price","fixed")); s3.add(new Option("Per kg","kg")); s3.value = it.kg ? "kg" : "fixed"; f3.append(l3, s3);
+        const l3 = document.createElement("label"); l3.htmlFor = idPricing; l3.textContent = "Pricing";
+        const s3 = document.createElement("select"); s3.id = idPricing; s3.add(new Option("Fixed price","fixed")); s3.add(new Option("Per kg","kg")); s3.value = it.kg ? "kg" : "fixed"; f3.append(l3, s3);
 
+        const idNote = `edit-${catId}-${idx}-note`;
         const f4 = document.createElement("div"); f4.className = "f";
-        const l4 = document.createElement("label"); l4.textContent = "Note";
-        const i4 = document.createElement("input"); i4.type = "text"; i4.value = it.note || ""; i4.placeholder = "e.g. 250 g"; f4.append(l4, i4);
+        const l4 = document.createElement("label"); l4.htmlFor = idNote; l4.textContent = "Note";
+        const i4 = document.createElement("input"); i4.id = idNote; i4.type = "text"; i4.value = it.note || ""; i4.placeholder = "e.g. 250 g"; f4.append(l4, i4);
 
         const btns = document.createElement("div"); btns.className = "stock-edit-btns";
         const sv = document.createElement("button"); sv.type = "submit"; sv.className = "btn berry sm"; sv.textContent = "Save";
@@ -2287,8 +2558,16 @@ function renderAdminMenu(){
           const nn = i1.value.trim(), np = parseInt(i2.value, 10);
           if (!nn || !np || np < 1){ err.textContent = "Enter an item name and valid price."; return; }
           if (MENU[cat].some((o, j) => j !== idx && o.n.toLowerCase() === nn.toLowerCase())){ err.textContent = "Duplicate item name in category."; return; }
+          const prev = { n: it.n, p: it.p, kg: it.kg, note: it.note };
           it.n = nn; it.p = np; it.kg = s3.value === "kg"; it.note = i4.value.trim();
-          editingMenuKey = null; syncStorefrontMenu(cat);
+          const saved = syncStorefrontMenu(cat);
+          if (!saved){
+            Object.assign(it, prev);
+            err.textContent = "Could not save menu changes (browser storage unavailable).";
+            return;
+          }
+          editingMenuKey = null;
+          renderAdminMenu();
         });
         row.appendChild(form); list.appendChild(row); return;
       }
@@ -2302,9 +2581,25 @@ function renderAdminMenu(){
       const eb = document.createElement("button"); eb.type = "button"; eb.className = "text-btn dark"; eb.textContent = "Edit";
       eb.addEventListener("click", () => { editingMenuKey = key; renderAdminMenu(); });
       const tb = document.createElement("button"); tb.type = "button"; tb.className = "text-btn dark"; tb.textContent = oos ? "Mark in stock" : "Mark out of stock";
-      tb.addEventListener("click", () => { it.inStock = oos; syncStorefrontMenu(cat); });
+      tb.addEventListener("click", () => {
+        const prev = it.inStock;
+        it.inStock = oos;
+        if (!syncStorefrontMenu(cat)){
+          it.inStock = prev;
+          $("addMenuErr").textContent = "Could not save stock update (browser storage unavailable).";
+        } else { $("addMenuErr").textContent = ""; }
+      });
       const rb = document.createElement("button"); rb.type = "button"; rb.className = "text-btn"; rb.textContent = "Remove";
-      rb.addEventListener("click", () => { if (editingMenuKey === key) editingMenuKey = null; MENU[cat].splice(idx, 1); syncStorefrontMenu(cat); });
+      rb.addEventListener("click", () => {
+        const removed = MENU[cat].splice(idx, 1)[0];
+        if (!syncStorefrontMenu(cat)){
+          MENU[cat].splice(idx, 0, removed);
+          $("addMenuErr").textContent = "Could not save item removal (browser storage unavailable).";
+          return;
+        }
+        $("addMenuErr").textContent = "";
+        if (editingMenuKey === key) editingMenuKey = null;
+      });
 
       actions.append(eb, tb, rb); row.append(info, actions); list.appendChild(row);
     });
@@ -2317,15 +2612,20 @@ $("addMenuItemForm").addEventListener("submit", e => {
   const cat = $("newCat").value, name = $("newName").value.trim(), price = parseInt($("newPrice").value, 10), mode = $("newNote").value;
   if (!name || !price || price < 1){ $("addMenuErr").textContent = "Enter an item name and valid price."; return; }
   if (MENU[cat].some(i => i.n.toLowerCase() === name.toLowerCase())){ $("addMenuErr").textContent = "Item already exists in this category."; return; }
-  $("addMenuErr").textContent = "";
-  MENU[cat].push({
+  const entry = {
     n: name, p: price, kg: mode === "kg",
     note: mode === "fixed" || mode === "kg" ? "" : mode,
     inStock: true,
     img: getProductImg(cat, { n: name })
-  });
+  };
+  MENU[cat].push(entry);
+  if (!syncStorefrontMenu(cat)){
+    MENU[cat].pop();
+    $("addMenuErr").textContent = "Could not save new menu item (browser storage unavailable).";
+    return;
+  }
+  $("addMenuErr").textContent = "";
   $("addMenuItemForm").reset();
-  syncStorefrontMenu(cat);
 });
 
 $("sumDay").value = todayIso; $("sumMonth").value = thisMonthIso; $("sumYear").value = String(thisYear);
@@ -2379,6 +2679,19 @@ function renderSummary(){
 }
 
 function renderAdmin(){ renderAdminOrders(); renderAdminMenu(); renderSummary(); }
+
+addEventListener("storage", e => {
+  if (e.key === STORAGE_KEYS.orders){
+    orders = loadJson(STORAGE_KEYS.orders, orders);
+    if ($("myOrdersDlg").open) renderMyOrders();
+    if ($("adminDlg").open){ renderAdminOrders(); renderSummary(); }
+  } else if (e.key === STORAGE_KEYS.menu){
+    MENU = loadJson(STORAGE_KEYS.menu, MENU);
+    lastRenderedCat = null;
+    showCat(document.querySelector("#tabs [aria-selected='true']")?.dataset.cat || "Cakes");
+    if ($("adminDlg").open) renderAdminMenu();
+  }
+});
 
 syncSessionUI();
 go(0);

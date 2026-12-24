@@ -44,7 +44,7 @@ Patients keep calling to ask about timings, services and directions, often while
 | Field | Type | Required |
 | --- | --- | --- |
 | Name | Text | Yes |
-| Phone | Number | Yes |
+| Phone | Tel (text/tel) | Yes |
 | Preferred date | Date, Sundays blocked | Yes |
 | Time slot | Morning or evening | Yes |
 

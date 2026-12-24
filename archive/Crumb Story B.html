@@ -54,8 +54,8 @@ header nav{display:flex;gap:clamp(1rem,3vw,2.5rem)}
 header nav a{color:inherit;text-decoration:none;font:500 .78rem/1 var(--text);letter-spacing:.18em;text-transform:uppercase;padding:.5rem 0;position:relative}
 header nav a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .4s var(--ease)}
 header nav a:hover::after,header nav a[aria-current="true"]::after{transform:scaleX(1)}
-body[data-t="light"] header{color:var(--brown)}
-body[data-t="dark"] header{color:var(--cream)}
+body[data-t="light"] > header{color:var(--brown)}
+body[data-t="dark"] > header{color:var(--cream)}
 
 /* Step dots */
 .dots{position:fixed;right:clamp(1rem,3vw,2.2rem);top:50%;transform:translateY(-50%);display:grid;gap:14px;z-index:30}
@@ -293,6 +293,7 @@ input:focus,select:focus{outline:none;border-bottom-color:var(--berry)}
 
 <script>
 const WA_NUMBER = "91XXXXXXXXXX"; // client's WhatsApp number, country code first, no +
+const WA_CONFIGURED = /^\d{10,15}$/.test(WA_NUMBER);
 const $ = id => document.getElementById(id);
 const rupee = n => "₹" + n.toLocaleString("en-IN");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -318,9 +319,19 @@ const secs = [...document.querySelectorAll(".sec")];
 let cur = 0, lastEvt = 0, locked = false;
 function go(i){
   i = Math.max(0, Math.min(secs.length - 1, i));
+  const prevFocused = secs.findIndex((s, k) => k !== i && s.contains(document.activeElement));
   cur = i;
   $("deck").style.transform = `translateY(-${i * 100}vh)`;
-  secs.forEach((s, k) => s.classList.toggle("on", k === i));
+  secs.forEach((s, k) => {
+    const active = k === i;
+    s.classList.toggle("on", active);
+    s.inert = !active;
+    s.setAttribute("aria-hidden", String(!active));
+  });
+  if (prevFocused !== -1){
+    secs[i].setAttribute("tabindex", "-1");
+    secs[i].focus({preventScroll: true});
+  }
   document.body.dataset.t = secs[i].dataset.t;
   document.querySelectorAll("header nav a, .dots button").forEach(a => {
     const on = +a.dataset.go === i;
@@ -330,7 +341,16 @@ function go(i){
   else $("s2").classList.remove("split");
   if (i === 0) startSprinkles(); else stopSprinkles();
 }
+function canScrollY(el, dy){
+  if (!el || el.scrollHeight <= el.clientHeight + 2) return false;
+  if (dy > 0) return el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+  if (dy < 0) return el.scrollTop > 2;
+  return false;
+}
 addEventListener("wheel", e => {
+  if (dlg.open || e.target.closest("dialog")) return;
+  const scroller = e.target.closest(".menu, #s2 .wrap");
+  if (canScrollY(scroller, e.deltaY)) return;
   e.preventDefault();
   const now = Date.now();
   if (now - lastEvt > 200) locked = false;   // a new gesture after a pause
@@ -346,7 +366,7 @@ addEventListener("touchend", e => {
   if (Math.abs(dy) > 40) go(cur + (dy > 0 ? 1 : -1));
 }, {passive:true});
 addEventListener("keydown", e => {
-  if (e.target.closest("dialog") || e.target.matches("input,select,textarea")) return;
+  if (e.defaultPrevented || e.target.closest("dialog, button, a, [role='tab'], [role='button'], [contenteditable]") || e.target.matches("input,select,textarea,button,a")) return;
   if (["ArrowDown","PageDown"," "].includes(e.key)) { e.preventDefault(); go(cur + 1); }
   else if (["ArrowUp","PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
   else if (e.key === "Home") go(0);
@@ -395,11 +415,20 @@ showCat("Cakes");
 
 /* Order dialog */
 const dlg = $("dlg");
-$("openOrder").addEventListener("click", () => dlg.showModal());
+const pad = n => String(n).padStart(2, "0");
+function getEarliestDate(){
+  const d = new Date(Date.now() + 48 * 3600e3);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+$("date").min = getEarliestDate();
+const subBtn = document.querySelector("#orderForm button.sub");
+if (!WA_CONFIGURED){
+  if (subBtn) subBtn.disabled = true;
+  $("status").textContent = "WhatsApp ordering is not configured yet. Set WA_NUMBER to a full international number.";
+}
+$("openOrder").addEventListener("click", () => { $("date").min = getEarliestDate(); dlg.showModal(); });
 $("closeOrder").addEventListener("click", () => dlg.close());
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
-const earliest = new Date(Date.now() + 48 * 3600e3), pad = n => String(n).padStart(2, "0");
-$("date").min = `${earliest.getFullYear()}-${pad(earliest.getMonth()+1)}-${pad(earliest.getDate())}`;
 
 $("itemType").addEventListener("change", () => {
   const type = $("itemType").value, sel = $("flavour");
@@ -413,14 +442,22 @@ document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener(
 
 $("orderForm").addEventListener("submit", e => {
   e.preventDefault();
+  if (!WA_CONFIGURED){
+    $("status").textContent = "WhatsApp ordering is not configured yet. Set WA_NUMBER to a full international number.";
+    return;
+  }
   const f = e.target, v = k => (f.elements[k]?.value || "").trim();
   const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
   const type = v("itemType"), isCake = type === "Cakes", mode = radio("mode"), diet = radio("diet"), weight = radio("weight");
   let ok = true, first = null;
   const check = (k, bad, msg) => { $("e-" + k).textContent = bad ? msg : ""; if (bad){ ok = false; first ??= k; } };
+  const phoneVal = v("phone"), phoneDigits = phoneVal.replace(/[\s()-]/g, "").replace(/^\+/, "");
+  const phoneValid = /^\+?[\d\s()-]+$/.test(phoneVal) && /^\d{10,15}$/.test(phoneDigits);
+  const minDate = getEarliestDate();
+  $("date").min = minDate;
   check("name", !v("name"), "Please enter your name.");
-  check("phone", !/^[0-9+ ]{10,15}$/.test(v("phone")), "Enter 10 to 15 digits.");
-  check("date", !v("date") || v("date") < $("date").min, "Choose a date at least 48 hours away.");
+  check("phone", !phoneValid, "Enter a valid phone number (10 to 15 digits, optional leading +).");
+  check("date", !v("date") || v("date") < minDate, "Choose a date at least 48 hours away.");
   check("itemType", !type, "Choose an item type.");
   check("flavour", !v("flavour"), "Choose a flavour.");
   check("weight", isCake && !weight, "Choose a weight.");
@@ -429,7 +466,7 @@ $("orderForm").addEventListener("submit", e => {
   check("address", mode === "Delivery" && !v("address"), "Enter a delivery address.");
   if (!ok){ $("status").textContent = "Please fix the highlighted fields."; (document.querySelector(`[id="${first}"]`) || document.querySelector(`input[name="${first}"]`))?.focus(); return; }
 
-  const lines = ["*New Crumb Story order*", `Name: ${v("name")}`, `Phone: ${v("phone")}`, `Date needed: ${v("date")}`,
+  const lines = ["*New Crumb Story order*", `Name: ${v("name")}`, `Phone: ${phoneVal}`, `Date needed: ${v("date")}`,
     `Item type: ${type}`, `Flavour: ${v("flavour")}`, isCake ? `Weight: ${weight} kg` : null,
     `Egg or eggless: ${diet}`, isCake && v("msg") ? `Message on cake: ${v("msg")}` : null,
     `Pickup or delivery: ${mode}`, mode === "Delivery" ? `Delivery address: ${v("address")}` : null].filter(Boolean);
