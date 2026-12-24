@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_instructions:
+    - path: "frontend/**/*.html"
+      instructions: |
+        Enforce all design and markup rules from docs/rules.md:
+        - No tags and pills (avoid border-radius: 999px or pill badges)
+        - No negative letter-spacing
+        - No excessive italics or Instrument Serif
+        - No eyebrow labels, all-caps subtitles, or full stops in titles (h1, h2, h3)
+        - No gradient backgrounds, stacked transparencies, or backdrop-filter
+        - No dividers everywhere or bordered boxes around everything
+        - Ensure mobile-first responsiveness, keyboard accessibility, and prefers-reduced-motion support.
+chat:
+  auto_reply: true

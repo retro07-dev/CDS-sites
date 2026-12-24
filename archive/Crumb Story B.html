@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crumb Story · Baked at home. Made just for you.</title>
+<meta name="description" content="Crumb Story bakes cakes, cookies, chocolates and brownies to order in Hyderabad. Egg or eggless, 48-hour notice, order on WhatsApp.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎂</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#F6F0E6;--brown:#5A3E2B;--berry:#B03A5B;--rule:rgba(90,62,43,.25);
+  --display:"Bodoni Moda",Didot,Georgia,serif;--text:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;--ease:cubic-bezier(.65,0,.35,1)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--brown);font:400 1rem/1.55 var(--text);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--berry);outline-offset:3px}
+
+/* ---------- Deck: sections step one full screen at a time ---------- */
+#deck{position:fixed;inset:0;transition:transform .9s var(--ease)}
+.sec{position:absolute;left:0;right:0;top:calc(var(--i) * 100vh);height:100vh;height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.dark{background:var(--brown);color:var(--cream)}
+.light{background:var(--cream);color:var(--brown)}
+
+/* Giant headline behind the object */
+.big{position:absolute;left:0;right:0;top:50%;transform:translateY(-62%);margin:0;text-align:center;font:700 clamp(4.2rem,19vw,17rem)/.84 var(--display);text-transform:uppercase;letter-spacing:-.03em;white-space:nowrap;pointer-events:none;user-select:none;z-index:0}
+.big .ln{display:block}
+.big .ch{display:inline-block;opacity:0;transform:translateY(.25em);filter:blur(6px);transition:opacity .55s ease,transform .55s ease,filter .55s ease;transition-delay:calc(var(--d,0) * 1ms)}
+.on .big .ch{opacity:1;transform:none;filter:none}
+.dark .big{color:#6E5140}
+.light .big{color:#E3D7C4}
+
+.label{position:absolute;top:6.5rem;left:0;right:0;text-align:center;font:500 .78rem/1 var(--text);letter-spacing:.2em;text-transform:uppercase;opacity:0;transition:opacity .8s .2s}
+.on .label{opacity:1}
+
+.fade{opacity:0;transform:translateY(14px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.on .fade{opacity:1;transform:none}
+.on .fade.d2{transition-delay:.15s}.on .fade.d3{transition-delay:.3s}
+
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:.6rem;min-height:50px;padding:.85rem 1.5rem;border:1.5px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:700 .8rem/1 var(--text);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;isolation:isolate}
+.btn::before{content:"";position:absolute;inset:0;background:var(--cream);transform:scaleY(0);transform-origin:bottom;transition:transform .45s var(--ease);z-index:-1}
+.btn:hover::before{transform:none}
+.dark .btn:hover{color:var(--brown)}
+.light .btn{border-color:var(--brown)}
+.light .btn::before{background:var(--brown)}
+.light .btn:hover{color:var(--cream)}
+.btn.solid{background:var(--cream);color:var(--brown);border-color:var(--cream)}
+
+/* ---------- Top nav ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:1.2rem clamp(1.2rem,4vw,3.5rem);transition:color .5s}
+header .brand{font:700 1.4rem/1 var(--display);text-decoration:none;color:inherit}
+header nav{display:flex;gap:clamp(1rem,3vw,2.5rem)}
+header nav a{color:inherit;text-decoration:none;font:500 .78rem/1 var(--text);letter-spacing:.18em;text-transform:uppercase;padding:.5rem 0;position:relative}
+header nav a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .4s var(--ease)}
+header nav a:hover::after,header nav a[aria-current="true"]::after{transform:scaleX(1)}
+body[data-t="light"] header{color:var(--brown)}
+body[data-t="dark"] header{color:var(--cream)}
+
+/* Step dots */
+.dots{position:fixed;right:clamp(1rem,3vw,2.2rem);top:50%;transform:translateY(-50%);display:grid;gap:14px;z-index:30}
+.dots button{width:11px;height:11px;border-radius:50%;border:1.5px solid currentColor;background:transparent;padding:0;cursor:pointer;transition:background .4s,transform .4s;color:var(--cream)}
+body[data-t="light"] .dots button{color:var(--brown)}
+.dots button[aria-current="true"]{background:currentColor;transform:scale(1.15)}
+
+/* ---------- Section 1: The Bake ---------- */
+#s1 .scene{position:relative;z-index:1;width:min(44vw,460px);aspect-ratio:400/380;animation:bob 6s ease-in-out infinite}
+#s1 canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#s1 .copy{position:absolute;left:clamp(1.2rem,4vw,3.5rem);bottom:clamp(1.5rem,6vh,3.5rem);max-width:30ch;z-index:2}
+#s1 .copy p{margin:0 0 1.2rem;font-size:1.05rem}
+@keyframes bob{50%{transform:translateY(-14px) rotate(-1deg)}}
+
+/* ---------- Section 2: From our kitchen ---------- */
+#s2 .wrap{position:relative;z-index:1;width:min(1200px,92vw);height:min(78vh,720px);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(1.5rem,4vw,4rem)}
+#s2 .slices{position:relative;aspect-ratio:1;width:min(38vw,440px);justify-self:center}
+#s2 .slices svg{width:100%;height:100%;overflow:visible}
+#s2 .whole{transition:opacity .6s ease .35s}
+#s2 .w{transition:transform 1s var(--ease)}
+#s2.split .whole{opacity:0}
+#s2.split .w1{transform:translate(18px,-18px)}
+#s2.split .w2{transform:translate(18px,18px)}
+#s2.split .w3{transform:translate(-18px,18px)}
+#s2.split .w4{transform:translate(-18px,-18px)}
+#s2 .panel h3{font:700 clamp(1.8rem,3.4vw,2.6rem)/1.1 var(--display);margin:0 0 1rem}
+.tabs{display:flex;gap:1.4rem;border-bottom:1px solid var(--rule);position:relative;overflow-x:auto;scrollbar-width:none}
+.tabs button{background:none;border:0;color:var(--brown);padding:.8rem 0;font:500 .78rem var(--text);letter-spacing:.16em;text-transform:uppercase;opacity:.6;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{opacity:1;font-weight:700}
+.tabs .ink{position:absolute;bottom:-1px;height:2px;background:var(--berry);transition:left .5s var(--ease),width .5s var(--ease)}
+.menu{list-style:none;margin:.5rem 0 0;padding:0;max-height:44vh;overflow:auto}
+.menu li{display:flex;justify-content:space-between;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--rule);animation:in .5s var(--ease) both;animation-delay:calc(var(--i) * 50ms)}
+.menu small{display:block;opacity:.75;font-size:.85rem}
+.menu b{white-space:nowrap}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+
+/* ---------- Section 3: Order ---------- */
+#s3 .wrap{position:relative;z-index:1;width:min(1200px,92vw);display:grid;gap:2rem;align-items:center}
+#s3 .copy h3{font:700 clamp(2.6rem,6vw,5rem)/.95 var(--display);margin:0 0 1rem;text-transform:uppercase;letter-spacing:-.02em}
+#s3 .copy p{max-width:40ch;margin:0 0 1.6rem;font-size:1.05rem}
+#s3 .info{margin-top:2rem;font-size:.9rem;opacity:.85;display:grid;gap:.3rem}
+#s3 .tag{position:absolute;left:0;right:0;bottom:clamp(1rem,3vh,2rem);text-align:center;margin:0;font:700 clamp(1.8rem,5.2vw,4.6rem)/1 var(--display);text-transform:uppercase;letter-spacing:-.01em;color:var(--cream);z-index:1}
+#s3 .tag span{color:var(--cream);opacity:.7}
+
+/* ---------- Order dialog ---------- */
+dialog{border:0;padding:0;background:var(--cream);color:var(--brown);width:min(560px,94vw);max-height:90vh;border-radius:6px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(40,28,18,.6)}
+dialog[open]{animation:pop .45s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.98)}}
+.dlg{padding:clamp(1.4rem,4vw,2rem);overflow:auto;max-height:90vh}
+.dlg header{position:static;padding:0;display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;color:var(--brown)}
+.dlg h2{font:700 1.9rem/1 var(--display);margin:0}
+.x{background:none;border:0;font-size:1.6rem;cursor:pointer;color:var(--brown);line-height:1;min-width:44px;min-height:44px}
+form{display:grid;gap:1rem}
+.f{display:grid;gap:.35rem;border:0;margin:0;padding:0;min-width:0}
+.f label,.f legend{font-weight:700;font-size:.92rem;padding:0}
+input,select{color:var(--brown);background:transparent;border:0;border-bottom:1.5px solid var(--rule);border-radius:0;padding:.6rem 0;min-height:44px;width:100%}
+input:focus,select:focus{outline:none;border-bottom-color:var(--berry)}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.chips label{display:inline-flex;align-items:center;min-height:42px;padding:.5rem .95rem;border:1.5px solid var(--rule);border-radius:999px;cursor:pointer;font-weight:500;font-size:.92rem;transition:background .3s,color .3s}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips label:has(input:checked){background:var(--brown);color:var(--cream);border-color:var(--brown)}
+.chips label:has(input:focus-visible){outline:3px solid var(--berry);outline-offset:2px}
+.err{color:var(--berry);font-size:.85rem;margin:0;min-height:1.1em;font-weight:500}
+.hint{font-size:.85rem;margin:0;opacity:.85}
+.hidden{display:none !important}
+.sub{width:100%;justify-content:center;background:var(--brown);color:var(--cream);border-color:var(--brown)}
+.sub:hover{background:var(--berry);border-color:var(--berry)}
+.sub::before{display:none}
+.note{font-size:.85rem;opacity:.85;margin:0}
+.status{min-height:1.3em;margin:0;font-size:.92rem}
+
+/* ---------- Phones: stack content, keep one-section feel ---------- */
+@media (max-width:860px){
+  #s1 .scene{width:72vw;margin-top:4rem}
+  #s1 .copy{position:relative;left:auto;bottom:auto;max-width:none;text-align:center;padding:0 1.5rem;margin-top:1rem;z-index:2}
+  #s1 .copy .btn{margin:0 auto}
+  #s2 .wrap{grid-template-columns:1fr;height:auto;max-height:100%;overflow:auto;padding:5rem 0 2rem;align-content:center;gap:1rem}
+  #s2 .slices{width:58vw}
+  #s2 .menu{max-height:none}
+  #s3 .wrap{grid-template-columns:1fr;padding-top:4rem}
+  #s3 .tag{position:relative;margin-top:2rem;bottom:auto}
+  .dots{display:none}
+  .label{top:5rem}
+}
+@media (min-width:861px){
+  #s2 .wrap{grid-template-columns:1fr 1fr}
+  #s3 .wrap{grid-template-columns:1.1fr .9fr;padding-bottom:9rem}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .big .ch{opacity:1;transform:none;filter:none}
+  .fade{opacity:1;transform:none}
+  #deck{transition:none}
+}
+</style>
+</head>
+<body data-t="dark">
+
+<header>
+  <a class="brand" href="#s1" data-go="0" aria-label="Crumb Story home">Crumb Story</a>
+  <nav aria-label="Main">
+    <a href="#s1" data-go="0" aria-current="true">Bake</a>
+    <a href="#s2" data-go="1">Menu</a>
+    <a href="#s3" data-go="2">Order</a>
+  </nav>
+</header>
+
+<nav class="dots" aria-label="Sections">
+  <button data-go="0" aria-label="The bake" aria-current="true"></button>
+  <button data-go="1" aria-label="Menu"></button>
+  <button data-go="2" aria-label="Order"></button>
+</nav>
+
+<main id="deck">
+
+  <!-- 1 · THE BAKE -->
+  <section class="sec dark on" id="s1" style="--i:0" aria-label="The bake" data-t="dark">
+    <div class="big" data-split="BAKED|TO ORDER.">BAKED TO ORDER.</div>
+    <p class="label">01 — The bake</p>
+    <canvas id="sprinkles" aria-hidden="true"></canvas>
+    <div class="scene" aria-hidden="true">
+      <svg viewBox="0 0 400 380" width="100%" height="100%">
+        <ellipse cx="200" cy="345" rx="170" ry="20" fill="rgba(0,0,0,.28)"/>
+        <rect x="66" y="240" width="268" height="98" rx="16" fill="#8A5A3C"/>
+        <rect x="72" y="232" width="256" height="16" rx="8" fill="#F6F0E6"/>
+        <rect x="80" y="168" width="240" height="72" rx="14" fill="#B98B63"/>
+        <path d="M70 172 Q200 118 330 172 Q336 186 322 184 Q308 212 294 188 Q280 222 266 190 Q252 210 238 188 Q224 218 210 190 Q196 206 182 190 Q168 218 154 190 Q140 210 126 188 Q112 220 98 186 Q84 206 74 184 Q64 180 70 172Z" fill="#F6F0E6"/>
+        <g fill="#B03A5B"><circle cx="120" cy="160" r="5"/><circle cx="170" cy="150" r="5"/><circle cx="230" cy="152" r="5"/><circle cx="282" cy="160" r="5"/></g>
+        <circle cx="200" cy="136" r="15" fill="#B03A5B"/>
+      </svg>
+    </div>
+    <div class="copy">
+      <p class="fade">Cakes, cookies, chocolates and brownies, made from a home kitchen in Hyderabad. Each one is baked after you order.</p>
+      <a class="btn fade d2" href="#s2" data-go="1">See the menu →</a>
+    </div>
+  </section>
+
+  <!-- 2 · FROM OUR KITCHEN -->
+  <section class="sec light" id="s2" style="--i:1" aria-label="Menu" data-t="light">
+    <div class="big" data-split="FROM OUR|KITCHEN.">FROM OUR KITCHEN.</div>
+    <p class="label">02 — The menu</p>
+    <div class="wrap">
+      <div class="slices" aria-hidden="true">
+        <svg viewBox="0 0 400 400">
+          <g class="whole">
+            <circle cx="200" cy="200" r="170" fill="#B98B63"/>
+            <circle cx="200" cy="200" r="150" fill="#F6F0E6" opacity=".92"/>
+            <circle cx="200" cy="200" r="18" fill="#B03A5B"/>
+          </g>
+          <g fill="#B98B63" stroke="#F6F0E6" stroke-width="3">
+            <path class="w w1" d="M200 200 L200 30 A170 170 0 0 1 370 200 Z"/>
+            <path class="w w2" d="M200 200 L370 200 A170 170 0 0 1 200 370 Z"/>
+            <path class="w w3" d="M200 200 L200 370 A170 170 0 0 1 30 200 Z"/>
+            <path class="w w4" d="M200 200 L30 200 A170 170 0 0 1 200 30 Z"/>
+          </g>
+        </svg>
+      </div>
+      <div class="panel">
+        <h3>Pick a category</h3>
+        <div class="tabs" role="tablist" id="tabs">
+          <button role="tab" aria-selected="true" data-cat="Cakes">Cakes</button>
+          <button role="tab" aria-selected="false" data-cat="Cookies">Cookies</button>
+          <button role="tab" aria-selected="false" data-cat="Chocolates">Chocolates</button>
+          <button role="tab" aria-selected="false" data-cat="Brownies">Brownies</button>
+          <span class="ink" id="ink"></span>
+        </div>
+        <ul class="menu" id="menu" role="tabpanel"></ul>
+        <p class="note" style="margin-top:1rem">Egg or eggless on every order. Order 48 hours ahead.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · ORDER -->
+  <section class="sec dark" id="s3" style="--i:2" aria-label="Order" data-t="dark">
+    <div class="big" data-split="ORDER|YOURS.">ORDER YOURS.</div>
+    <p class="label">03 — Order</p>
+    <div class="wrap">
+      <div class="copy">
+        <h3 class="fade">Your sweet,<br>made to order.</h3>
+        <p class="fade d2">Choose your item, date and egg or eggless. We open WhatsApp with the full order ready to send. A 50% advance confirms it.</p>
+        <button class="btn solid fade d3" id="openOrder" type="button">Start an order</button>
+        <div class="info fade d3">
+          <span>Pickup daily, 11 am to 8 pm · [pickup area]</span>
+          <span>WhatsApp: [number] · Instagram: @[handle]</span>
+        </div>
+      </div>
+    </div>
+    <p class="tag">Home-baked. <span>Made just for you.</span></p>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg">
+    <header>
+      <h2 id="dlgTitle">Your order</h2>
+      <button class="x" type="button" id="closeOrder" aria-label="Close">×</button>
+    </header>
+    <form id="orderForm" novalidate>
+      <div class="f"><label for="name">Name</label><input id="name" autocomplete="name"><p class="err" id="e-name"></p></div>
+      <div class="f"><label for="phone">Phone</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel"><p class="err" id="e-phone"></p></div>
+      <div class="f"><label for="date">Date needed</label><input id="date" type="date"><p class="hint">At least 48 hours from today.</p><p class="err" id="e-date"></p></div>
+      <div class="f"><label for="itemType">Item type</label>
+        <select id="itemType"><option value="">Choose an item type</option><option>Cakes</option><option>Cookies</option><option>Chocolates</option><option>Brownies</option></select>
+        <p class="err" id="e-itemType"></p></div>
+      <div class="f"><label for="flavour">Flavour</label>
+        <select id="flavour" disabled><option value="">Choose an item type first</option></select>
+        <p class="err" id="e-flavour"></p></div>
+      <fieldset class="f cakeOnly hidden"><legend>Weight</legend>
+        <div class="chips">
+          <label><input type="radio" name="weight" value="0.5"> 0.5 kg</label>
+          <label><input type="radio" name="weight" value="1"> 1 kg</label>
+          <label><input type="radio" name="weight" value="1.5"> 1.5 kg</label>
+          <label><input type="radio" name="weight" value="2"> 2 kg</label>
+        </div><p class="err" id="e-weight"></p></fieldset>
+      <fieldset class="f"><legend>Egg or eggless</legend>
+        <div class="chips">
+          <label><input type="radio" name="diet" value="Egg"> Egg</label>
+          <label><input type="radio" name="diet" value="Eggless"> Eggless</label>
+        </div><p class="err" id="e-diet"></p></fieldset>
+      <div class="f cakeOnly hidden"><label for="msg">Message on cake (optional)</label><input id="msg" maxlength="40"><p class="hint">Up to 40 characters.</p></div>
+      <fieldset class="f"><legend>Pickup or delivery</legend>
+        <div class="chips">
+          <label><input type="radio" name="mode" value="Pickup"> Pickup</label>
+          <label><input type="radio" name="mode" value="Delivery"> Delivery</label>
+        </div><p class="err" id="e-mode"></p></fieldset>
+      <div class="f hidden" id="addrWrap"><label for="address">Delivery address</label><input id="address" autocomplete="street-address"><p class="err" id="e-address"></p></div>
+      <p class="note">Delivery is charged extra and confirmed on WhatsApp.</p>
+      <button class="btn sub" type="submit">Send order on WhatsApp →</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</dialog>
+
+<script>
+const WA_NUMBER = "91XXXXXXXXXX"; // client's WhatsApp number, country code first, no +
+const $ = id => document.getElementById(id);
+const rupee = n => "₹" + n.toLocaleString("en-IN");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Menu, prices from the client brief. kg:true = price per kg */
+const MENU = {
+  Cakes: [{n:"Blackcurrant",p:500},{n:"Butterscotch",p:650,kg:1},{n:"Chocolate truffle",p:700,kg:1},{n:"Hazelnut",p:850},{n:"Red velvet",p:900,kg:1}],
+  Cookies: [{n:"Classic butter",p:300,s:"250 g"},{n:"Choco chip",p:320,s:"250 g"},{n:"Oatmeal raisin",p:330,s:"250 g"},{n:"Ginger jaggery",p:340,s:"250 g"}],
+  Chocolates: [{n:"Dark chocolate truffles",p:450,s:"Box of 6"},{n:"Salted caramel",p:480,s:"Box of 6"},{n:"Hazelnut praline",p:500,s:"Box of 6"},{n:"Kunafa",p:600}],
+  Brownies: [{n:"Brownie box of 6",p:450}]
+};
+
+/* Split headlines into letters for a staggered reveal */
+document.querySelectorAll(".big[data-split]").forEach(el => {
+  let d = 0;
+  el.innerHTML = el.dataset.split.split("|").map(line =>
+    `<span class="ln">${[...line].map(ch => `<span class="ch" style="--d:${(d += 28)}">${ch === " " ? "&nbsp;" : ch}</span>`).join("")}</span>`
+  ).join("");
+});
+
+/* Section stepping: one gesture moves one full screen */
+const secs = [...document.querySelectorAll(".sec")];
+let cur = 0, lastEvt = 0, locked = false;
+function go(i){
+  i = Math.max(0, Math.min(secs.length - 1, i));
+  cur = i;
+  $("deck").style.transform = `translateY(-${i * 100}vh)`;
+  secs.forEach((s, k) => s.classList.toggle("on", k === i));
+  document.body.dataset.t = secs[i].dataset.t;
+  document.querySelectorAll("header nav a, .dots button").forEach(a => {
+    const on = +a.dataset.go === i;
+    a.setAttribute("aria-current", on);
+  });
+  if (i === 1) setTimeout(() => $("s2").classList.add("split"), reduce ? 0 : 450);
+  else $("s2").classList.remove("split");
+  if (i === 0) startSprinkles(); else stopSprinkles();
+}
+addEventListener("wheel", e => {
+  e.preventDefault();
+  const now = Date.now();
+  if (now - lastEvt > 200) locked = false;   // a new gesture after a pause
+  lastEvt = now;
+  if (locked || Math.abs(e.deltaY) < 4) return;
+  locked = true;
+  go(cur + (e.deltaY > 0 ? 1 : -1));
+}, {passive:false});
+let ty = 0;
+addEventListener("touchstart", e => ty = e.touches[0].clientY, {passive:true});
+addEventListener("touchend", e => {
+  const dy = ty - e.changedTouches[0].clientY;
+  if (Math.abs(dy) > 40) go(cur + (dy > 0 ? 1 : -1));
+}, {passive:true});
+addEventListener("keydown", e => {
+  if (e.target.closest("dialog") || e.target.matches("input,select,textarea")) return;
+  if (["ArrowDown","PageDown"," "].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  else if (["ArrowUp","PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  else if (e.key === "Home") go(0);
+  else if (e.key === "End") go(secs.length - 1);
+});
+document.querySelectorAll("[data-go]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); go(+a.dataset.go); }));
+
+/* Sprinkles drifting in section 1 */
+const cv = $("sprinkles"), cx = cv.getContext("2d");
+let parts = [], raf = 0;
+function size(){
+  const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = r.width * dpr; cv.height = r.height * dpr; cx.setTransform(dpr,0,0,dpr,0,0);
+  parts = Array.from({length: Math.round(r.width / 16)}, () => ({
+    x: Math.random() * r.width, y: Math.random() * r.height, r: 1.2 + Math.random() * 2.2,
+    vx: (Math.random() - .5) * .25, vy: .15 + Math.random() * .35, c: Math.random() < .5 ? "#B03A5B" : "#F6F0E6"
+  }));
+}
+function frame(){
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cx.clearRect(0, 0, w, h);
+  for (const p of parts){
+    p.x += p.vx; p.y += p.vy;
+    if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
+    cx.globalAlpha = .55; cx.fillStyle = p.c;
+    cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
+  }
+  raf = requestAnimationFrame(frame);
+}
+function startSprinkles(){ if (reduce || raf) return; size(); frame(); }
+function stopSprinkles(){ cancelAnimationFrame(raf); raf = 0; }
+addEventListener("resize", () => { if (cur === 0 && !reduce){ stopSprinkles(); startSprinkles(); } });
+
+/* Menu tabs with sliding ink line */
+const tabs = [...document.querySelectorAll("#tabs [role=tab]")];
+function showCat(cat){
+  tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.cat === cat));
+  const b = tabs.find(t => t.dataset.cat === cat);
+  $("ink").style.left = b.offsetLeft + "px"; $("ink").style.width = b.offsetWidth + "px";
+  $("menu").innerHTML = MENU[cat].map((it, i) => `
+    <li style="--i:${i}"><span>${it.n}${it.s ? `<small>${it.s}</small>` : ""}</span>
+    <b>${rupee(it.p)}${it.kg ? " / kg" : ""}</b></li>`).join("");
+}
+tabs.forEach(t => t.addEventListener("click", () => showCat(t.dataset.cat)));
+showCat("Cakes");
+
+/* Order dialog */
+const dlg = $("dlg");
+$("openOrder").addEventListener("click", () => dlg.showModal());
+$("closeOrder").addEventListener("click", () => dlg.close());
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+const earliest = new Date(Date.now() + 48 * 3600e3), pad = n => String(n).padStart(2, "0");
+$("date").min = `${earliest.getFullYear()}-${pad(earliest.getMonth()+1)}-${pad(earliest.getDate())}`;
+
+$("itemType").addEventListener("change", () => {
+  const type = $("itemType").value, sel = $("flavour");
+  sel.innerHTML = "";
+  if (!type){ sel.add(new Option("Choose an item type first", "")); sel.disabled = true; }
+  else { sel.add(new Option("Choose a flavour", "")); MENU[type].forEach(i => sel.add(new Option(i.n, i.n))); sel.disabled = false; }
+  document.querySelectorAll(".cakeOnly").forEach(el => el.classList.toggle("hidden", type !== "Cakes"));
+});
+document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener("change", () =>
+  $("addrWrap").classList.toggle("hidden", document.querySelector('input[name="mode"]:checked')?.value !== "Delivery")));
+
+$("orderForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, v = k => (f.elements[k]?.value || "").trim();
+  const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
+  const type = v("itemType"), isCake = type === "Cakes", mode = radio("mode"), diet = radio("diet"), weight = radio("weight");
+  let ok = true, first = null;
+  const check = (k, bad, msg) => { $("e-" + k).textContent = bad ? msg : ""; if (bad){ ok = false; first ??= k; } };
+  check("name", !v("name"), "Please enter your name.");
+  check("phone", !/^[0-9+ ]{10,15}$/.test(v("phone")), "Enter 10 to 15 digits.");
+  check("date", !v("date") || v("date") < $("date").min, "Choose a date at least 48 hours away.");
+  check("itemType", !type, "Choose an item type.");
+  check("flavour", !v("flavour"), "Choose a flavour.");
+  check("weight", isCake && !weight, "Choose a weight.");
+  check("diet", !diet, "Choose egg or eggless.");
+  check("mode", !mode, "Choose pickup or delivery.");
+  check("address", mode === "Delivery" && !v("address"), "Enter a delivery address.");
+  if (!ok){ $("status").textContent = "Please fix the highlighted fields."; (document.querySelector(`[id="${first}"]`) || document.querySelector(`input[name="${first}"]`))?.focus(); return; }
+
+  const lines = ["*New Crumb Story order*", `Name: ${v("name")}`, `Phone: ${v("phone")}`, `Date needed: ${v("date")}`,
+    `Item type: ${type}`, `Flavour: ${v("flavour")}`, isCake ? `Weight: ${weight} kg` : null,
+    `Egg or eggless: ${diet}`, isCake && v("msg") ? `Message on cake: ${v("msg")}` : null,
+    `Pickup or delivery: ${mode}`, mode === "Delivery" ? `Delivery address: ${v("address")}` : null].filter(Boolean);
+  window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener");
+  $("status").textContent = "WhatsApp is open with your order. Send it to confirm.";
+});
+
+go(0);
+</script>
+</body>
+</html>

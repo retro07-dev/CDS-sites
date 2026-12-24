@@ -1,0 +1,27 @@
+# Local PortableGit installation
+Git/
+
+# AI / GSD workflow & IDE tooling (kept locally, excluded from repo)
+.agent/
+.agents/
+.gemini/
+.gsd/
+adapters/
+scripts/
+GSD-STYLE.md
+PROJECT_RULES.md
+model_capabilities.yaml
+VERSION
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+backend/.env
+
+# Dependencies & OS/log clutter
+node_modules/
+backend/node_modules/
+.DS_Store
+Thumbs.db
+*.log
