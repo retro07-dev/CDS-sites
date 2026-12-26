@@ -812,7 +812,8 @@ function getProductImg(cat, item){
 
 const $ = id => document.getElementById(id);
 const rupee = n => "₹" + n.toLocaleString("en-IN");
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduceMotionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+let reduce = reduceMotionQuery.matches;
 
 function loadJson(key, fallback){
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
@@ -1179,7 +1180,7 @@ function stepWheelRotation(){
 }
 
 function startWheelAutoRotate(){
-  if (reduce || wheelAutoTimer || document.hidden) return;
+  if (reduceMotionQuery.matches || wheelAutoTimer || document.hidden || cur !== 1) return;
   wheelAutoTimer = window.setInterval(stepWheelRotation, 3500);
 }
 
@@ -1188,6 +1189,14 @@ function stopWheelAutoRotate(){
   window.clearInterval(wheelAutoTimer);
   wheelAutoTimer = 0;
 }
+
+const onReduceMotionChange = e => {
+  reduce = e.matches;
+  if (e.matches) stopWheelAutoRotate();
+  else if (cur === 1 && !document.hidden) startWheelAutoRotate();
+};
+if (reduceMotionQuery.addEventListener) reduceMotionQuery.addEventListener("change", onReduceMotionChange);
+else if (reduceMotionQuery.addListener) reduceMotionQuery.addListener(onReduceMotionChange);
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopWheelAutoRotate();
