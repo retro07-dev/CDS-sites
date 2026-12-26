@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Crumb Story · Admin Portal</title>
+<meta name="theme-color" content="#3E2718">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎂</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#F6F0E6;
+  --surface:#EFE7DA;
+  --card:#FFFDF9;
+  --brown:#3E2718;
+  --brown-dark:#332014;
+  --berry:#A42C4E;
+  --berry-hover:#81203C;
+  --muted:#563D2C;
+  --muted-light:#F4EAE0;
+  --rule:#CFC0AE;
+  --dark-rule:#7E5E48;
+  --display:"Bodoni Moda",Didot,Georgia,serif;
+  --text:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(.65,0,.35,1);
+}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0;background:var(--cream);color:var(--brown);font:500 1rem/1.55 var(--text);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--berry);outline-offset:3px}
+.hidden{display:none !important}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.55rem;
+  min-height:46px;padding:.75rem 1.35rem;border:1.5px solid var(--brown);border-radius:2px;
+  background:transparent;color:var(--brown);font:700 .94rem/1 var(--text);text-decoration:none;cursor:pointer;
+  transition:background .22s ease,color .22s ease,border-color .22s ease;
+}
+.btn:hover{background:var(--brown);color:var(--cream)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.berry{background:var(--berry);color:#FFFDF9;border-color:var(--berry)}
+.btn.berry:hover:not(:disabled){background:var(--berry-hover);border-color:var(--berry-hover)}
+.btn.sm{min-height:38px;padding:.5rem .95rem;font-size:.86rem}
+.text-btn{background:none;border:0;padding:0;font:600 .88rem var(--text);color:var(--berry);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.text-btn.dark{color:var(--brown)}
+
+/* ---------- Admin Login View ---------- */
+.auth-shell{
+  min-height:100dvh;display:grid;place-items:center;
+  padding:clamp(1.25rem,4vw,2.5rem);background:#5A3E2B;
+}
+.auth-card{
+  position:relative;width:min(880px,100%);min-height:480px;
+  display:grid;background:var(--cream);overflow:hidden;border-radius:24px;
+  box-shadow:0 32px 80px -18px rgba(24,14,8,.68);
+}
+@media (min-width:740px){.auth-card{grid-template-columns:.92fr 1.08fr}}
+.auth-art{
+  position:relative;min-width:0;overflow:hidden;background:#3E2718;color:#FFFDF9;
+  padding:2.25rem 2rem;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.8rem;
+}
+.auth-art img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
+  filter:brightness(.44) blur(2px);transform:scale(1.05);z-index:0;pointer-events:none;
+}
+.auth-brand{position:relative;z-index:1;font:700 clamp(2rem,3.4vw,2.9rem)/1.05 var(--display);color:#FFFDF9;margin:0}
+.auth-cap{position:relative;z-index:1;font-size:.96rem;color:#F8EFE4;max-width:26ch;margin:0}
+.auth-panel{
+  position:relative;min-width:0;background:var(--brown);color:var(--cream);
+  padding:clamp(1.75rem,4vw,2.75rem);display:flex;flex-direction:column;justify-content:center;gap:1rem;
+}
+@media (min-width:740px){
+  .auth-panel::before{
+    content:"";position:absolute;top:0;bottom:0;left:-68px;width:70px;pointer-events:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 500' preserveAspectRatio='none'%3E%3Cpath d='M70 0 C18 85, 58 190, 22 280 C-10 365, 52 435, 24 500 L70 500 Z' fill='%233E2718'/%3E%3C/svg%3E") no-repeat center/100% 100%;
+  }
+}
+.auth-panel h1{font:700 clamp(1.9rem,3vw,2.35rem)/1.05 var(--display);margin:0}
+.auth-sub{margin:0;font-size:.92rem;color:var(--muted-light)}
+.auth-form{display:grid;gap:.95rem}
+.f{display:grid;gap:.35rem;min-width:0}
+.f label{font-weight:700;font-size:.9rem}
+input,select{
+  color:var(--brown);background:var(--card);border:1px solid var(--rule);border-radius:2px;
+  padding:.65rem .8rem;min-height:46px;width:100%;
+}
+input:focus,select:focus{outline:none;border-color:var(--berry)}
+.auth-panel input{background:var(--brown-dark);border-color:var(--dark-rule);color:var(--cream);border-radius:10px}
+.auth-panel input::placeholder{color:#C8B6A4}
+.auth-panel input:focus{border-color:var(--berry)}
+.auth-panel .btn{border-radius:10px}
+.auth-err{margin:0;min-height:1.2em;font-size:.88rem;font-weight:600;color:#F3A6BA}
+.config-note{
+  background:var(--brown-dark);color:var(--muted-light);padding:.8rem 1rem;border-radius:10px;
+  font-size:.86rem;line-height:1.5;margin:0;
+}
+.config-note strong{color:#FFFDF9}
+.auth-back{color:var(--muted-light);font-size:.88rem;text-decoration:underline;text-underline-offset:3px;justify-self:start}
+
+/* ---------- Authenticated Admin Dashboard ---------- */
+.admin-bar{
+  position:sticky;top:0;z-index:20;background:var(--brown);color:#FFFDF9;
+  padding:.95rem clamp(1rem,4vw,2.5rem);
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;
+}
+.admin-bar-brand{font:700 1.4rem/1 var(--display);margin:0}
+.admin-bar-right{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem;font-size:.9rem}
+.admin-bar a{color:#F8EFE4;text-decoration:underline;text-underline-offset:3px}
+.admin-bar .btn{border-color:#F8EFE4;color:#FFFDF9;min-height:36px;padding:.4rem .9rem;font-size:.86rem}
+.admin-bar .btn:hover{background:#FFFDF9;color:var(--brown)}
+
+.admin-main{width:min(1160px,94vw);margin:0 auto;padding:1.75rem 0 3.5rem}
+.admin-tabs{display:flex;flex-wrap:wrap;gap:1.5rem;margin-bottom:1.5rem}
+.admin-tabs button{
+  background:none;border:0;padding:.45rem 0;font:600 1rem var(--text);color:var(--muted);
+  cursor:pointer;position:relative;
+}
+.admin-tabs button[aria-selected="true"]{color:var(--brown);font-weight:700}
+.admin-tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--berry)}
+.admin-pane{display:none}
+.admin-pane.active{display:block}
+.err{color:var(--berry);font-size:.88rem;margin:0 0 .75rem;min-height:1.1em;font-weight:600}
+.hint{font-size:.88rem;margin:0;color:var(--muted)}
+
+.orders-list{display:grid;gap:.9rem}
+.order-card{background:var(--card);padding:1.15rem 1.25rem;display:grid;gap:.5rem;border-radius:2px}
+.order-card-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem}
+.order-card-top h3{font:700 1.22rem var(--display);margin:0}
+.order-card-meta{display:flex;flex-wrap:wrap;gap:.25rem 1.2rem;font-size:.88rem;color:var(--muted)}
+.order-card-items{margin:0;padding-left:1.1rem;font-size:.9rem}
+.order-card-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem}
+.order-card select{width:auto;min-width:145px;min-height:38px;padding:.3rem .6rem}
+
+.menu-admin-form{background:var(--card);padding:1.25rem;display:grid;gap:.85rem;margin-bottom:1.5rem;border-radius:2px}
+.menu-admin-form h2{font:700 1.35rem var(--display);margin:0}
+.menu-admin-form .row,.stock-edit-form .row{display:grid;gap:.75rem}
+@media (min-width:820px){
+  .menu-admin-form .row{grid-template-columns:1.1fr 1.5fr .85fr 1fr auto;align-items:end}
+  .stock-edit-form .row{grid-template-columns:1.5fr .8fr 1fr 1.1fr auto;align-items:end}
+}
+.stock-cat{margin-bottom:1.35rem}
+.stock-cat h3{font:700 1.3rem var(--display);margin:0 0 .6rem}
+.stock-list{display:grid;gap:.5rem}
+.stock-row{background:var(--card);padding:.85rem 1rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.65rem;border-radius:2px}
+.stock-row.oos .stock-name{color:var(--muted);text-decoration:line-through}
+.stock-actions,.stock-edit-btns{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+.stock-edit-form{width:100%;display:grid;gap:.65rem}
+
+.summary-controls{display:flex;flex-wrap:wrap;gap:.85rem;align-items:end;margin-bottom:1.25rem}
+.summary-controls .f{min-width:160px}
+.kpi-grid{display:grid;gap:.85rem;margin-bottom:1.5rem}
+@media (min-width:680px){.kpi-grid{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);padding:1rem 1.15rem;border-radius:2px}
+.kpi span{display:block;font-size:.86rem;color:var(--muted);margin-bottom:.25rem}
+.kpi strong{font:700 1.75rem/1.1 var(--display);color:var(--brown)}
+.kpi strong.accent{color:var(--berry)}
+.breakdown-grid{display:grid;gap:1.15rem}
+@media (min-width:780px){.breakdown-grid{grid-template-columns:1fr 1fr}}
+.panel-box{background:var(--card);padding:1.2rem;display:grid;gap:.85rem;align-content:start;border-radius:2px}
+.panel-box h3{font:700 1.3rem var(--display);margin:0}
+.bar-list{display:grid;gap:.7rem}
+.bar-item{display:grid;gap:.25rem}
+.bar-item .top-row{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600}
+.bar-track{height:9px;background:var(--surface);width:100%}
+.bar-fill{height:100%;background:var(--berry)}
+.bar-fill.brown{background:var(--brown)}
+
+@media (max-width:739px){
+  .auth-card{border-radius:18px;min-height:0}
+  .auth-art{min-height:150px;padding:1.4rem 1.25rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<main id="adminAuthView" class="auth-shell">
+  <section class="auth-card" aria-labelledby="adminLoginHeading">
+    <div class="auth-art">
+      <img src="images/login-cake.jpg" alt="" aria-hidden="true">
+      <p class="auth-brand">Crumb Story</p>
+      <p class="auth-cap">Administrator access only</p>
+    </div>
+    <div class="auth-panel">
+      <h1 id="adminLoginHeading">Admin sign in</h1>
+      <p class="auth-sub">Authorized Crumb Story administrators only. Access requires server-verified credentials and an admin role.</p>
+
+      <div class="config-note hidden" id="authConfigNotice" role="status">
+        <strong>Authentication backend not configured.</strong> Admin access stays locked until <code>supabaseUrl</code> and <code>supabaseAnonKey</code> are connected with server-side Row Level Security in PostgreSQL. See <code>docs/Crumb Story – Database Integration Guide.md</code> and <code>backend/schema.sql</code>.
+      </div>
+
+      <form class="auth-form" id="adminLoginForm" novalidate>
+        <div class="f">
+          <label for="adminEmail">Administrator email</label>
+          <input id="adminEmail" name="email" type="email" placeholder="owner@crumbstory.in" autocomplete="username" required>
+        </div>
+        <div class="f">
+          <label for="adminPassword">Password</label>
+          <input id="adminPassword" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+        </div>
+        <p class="auth-err" id="adminLoginErr" role="alert" aria-live="polite"></p>
+        <button class="btn berry" type="submit" id="adminSignInBtn">Sign in as administrator</button>
+      </form>
+      <a class="auth-back" href="index.html">Back to storefront</a>
+    </div>
+  </section>
+</main>
+
+<div id="adminApp" class="hidden">
+  <header class="admin-bar">
+    <h1 class="admin-bar-brand">Crumb Story Admin</h1>
+    <div class="admin-bar-right">
+      <span id="adminWho"></span>
+      <a href="index.html">View storefront</a>
+      <button type="button" class="btn" id="adminLogoutBtn">Sign out</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="admin-tabs" role="tablist" id="adminTabs">
+      <button role="tab" aria-selected="true" data-pane="pane-orders">Received orders</button>
+      <button role="tab" aria-selected="false" data-pane="pane-menu">Menu and stock</button>
+      <button role="tab" aria-selected="false" data-pane="pane-summary">Business summary</button>
+    </div>
+
+    <section id="pane-orders" class="admin-pane active" aria-label="Received orders">
+      <p class="err" id="adminOrdersErr" role="alert"></p>
+      <div class="orders-list" id="adminOrdersList"></div>
+    </section>
+
+    <section id="pane-menu" class="admin-pane" aria-label="Menu and stock">
+      <form class="menu-admin-form" id="addMenuItemForm" novalidate>
+        <h2>Add new item</h2>
+        <div class="row">
+          <div class="f"><label for="newCat">Category</label><select id="newCat"><option>Cakes</option><option>Cookies</option><option>Chocolates</option><option>Brownies</option></select></div>
+          <div class="f"><label for="newName">Item name</label><input id="newName" type="text" placeholder="e.g. Pineapple cake"></div>
+          <div class="f"><label for="newPrice">Price (₹)</label><input id="newPrice" type="number" step="0.01" min="0.01" placeholder="600"></div>
+          <div class="f"><label for="newNote">Pricing / note</label><select id="newNote"><option value="fixed">Fixed price</option><option value="kg">Per kg</option><option value="250 g / 500 g">250 g / 500 g pack</option><option value="Box of 6">Box of 6</option></select></div>
+          <button class="btn berry sm" type="submit">Add item</button>
+        </div>
+        <p class="err" id="addMenuErr" role="alert"></p>
+      </form>
+      <div id="adminMenuStock"></div>
+    </section>
+
+    <section id="pane-summary" class="admin-pane" aria-label="Business summary">
+      <div class="summary-controls">
+        <div class="f"><label for="sumPeriod">Summary period</label><select id="sumPeriod"><option value="day">Selected day</option><option value="month" selected>Selected month</option><option value="year">Selected year</option></select></div>
+        <div class="f" id="sumDayWrap" style="display:none"><label for="sumDay">Choose day</label><input id="sumDay" type="date"></div>
+        <div class="f" id="sumMonthWrap"><label for="sumMonth">Choose month</label><input id="sumMonth" type="month"></div>
+        <div class="f" id="sumYearWrap" style="display:none"><label for="sumYear">Choose year</label><input id="sumYear" type="number" min="2021" max="2035"></div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><span>Total orders</span><strong id="kpiOrders">0</strong></div>
+        <div class="kpi"><span>Gross revenue</span><strong class="accent" id="kpiRevenue">₹0</strong></div>
+        <div class="kpi"><span>50% advance expected</span><strong id="kpiAdvance">₹0</strong></div>
+        <div class="kpi"><span>Completed orders</span><strong id="kpiCompleted">0</strong></div>
+      </div>
+      <div class="breakdown-grid">
+        <div class="panel-box"><h3>Revenue by category</h3><div class="bar-list" id="catBreakdown"></div></div>
+        <div class="panel-box"><h3>Top items</h3><div class="bar-list" id="topItemsBreakdown"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* Configure real Supabase Auth + PostgreSQL REST endpoint (never store admin passwords here). */
+const ADMIN_AUTH_CONFIG = {
+  supabaseUrl: "",
+  supabaseAnonKey: ""
+};
+
+const $ = id => document.getElementById(id);
+const rupee = n => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const CATEGORIES = ["Cakes", "Cookies", "Brownies", "Chocolates"];
+
+/* In-memory session only (no spoofable localStorage admin flag). */
+let authSession = null;
+let orders = [];
+let menuItems = [];
+let editingItemId = null;
+
+function isConfigured(){
+  return /^https:\/\/.+/.test(ADMIN_AUTH_CONFIG.supabaseUrl.trim()) && Boolean(ADMIN_AUTH_CONFIG.supabaseAnonKey.trim());
+}
+
+function apiBase(){
+  return ADMIN_AUTH_CONFIG.supabaseUrl.trim().replace(/\/+$/, "");
+}
+
+function authHeaders(token = authSession?.accessToken, extra = {}){
+  const headers = {
+    apikey: ADMIN_AUTH_CONFIG.supabaseAnonKey.trim(),
+    ...extra
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+async function apiFetch(path, options = {}){
+  const res = await fetch(`${apiBase()}${path}`, {
+    ...options,
+    headers: authHeaders(options.token, options.headers)
+  });
+  if (res.status === 401 || res.status === 403){
+    lockToLogin("Session expired or unauthorized. Please sign in again.");
+    throw new Error("unauthorized");
+  }
+  return res;
+}
+
+function clearDashboardDom(){
+  orders = [];
+  menuItems = [];
+  editingItemId = null;
+  $("adminOrdersList").replaceChildren();
+  $("adminMenuStock").replaceChildren();
+  $("catBreakdown").replaceChildren();
+  $("topItemsBreakdown").replaceChildren();
+  $("adminOrdersErr").textContent = "";
+  $("addMenuErr").textContent = "";
+  $("adminWho").textContent = "";
+}
+
+function lockToLogin(message = ""){
+  authSession = null;
+  clearDashboardDom();
+  $("adminApp").classList.add("hidden");
+  $("adminAuthView").classList.remove("hidden");
+  $("adminLoginForm").reset();
+  $("adminLoginErr").textContent = message;
+}
+
+async function remoteSignOut(token){
+  if (!token || !isConfigured()) return;
+  try {
+    await fetch(`${apiBase()}/auth/v1/logout`, {
+      method: "POST",
+      headers: authHeaders(token)
+    });
+  } catch {}
+}
+
+function applyConfigState(){
+  const ready = isConfigured();
+  $("authConfigNotice").classList.toggle("hidden", ready);
+  $("adminEmail").disabled = !ready;
+  $("adminPassword").disabled = !ready;
+  $("adminSignInBtn").disabled = !ready;
+}
+
+$("adminLoginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!isConfigured()){
+    $("adminLoginErr").textContent = "Authentication backend is not configured yet.";
+    return;
+  }
+  const email = $("adminEmail").value.trim().toLowerCase();
+  const password = $("adminPassword").value;
+  if (!email || !password){
+    $("adminLoginErr").textContent = "Enter your administrator email and password.";
+    return;
+  }
+
+  $("adminSignInBtn").disabled = true;
+  $("adminLoginErr").textContent = "";
+  let issuedToken = "";
+  try {
+    const authRes = await fetch(`${apiBase()}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: authHeaders(null, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ email, password })
+    });
+    const authData = await authRes.json().catch(() => ({}));
+    if (!authRes.ok || !authData.access_token || !authData.user?.id){
+      $("adminLoginErr").textContent = "Invalid administrator credentials.";
+      return;
+    }
+    issuedToken = authData.access_token;
+
+    const userRes = await fetch(
+      `${apiBase()}/rest/v1/users?id=eq.${encodeURIComponent(authData.user.id)}&select=id,role,name,email`,
+      { headers: authHeaders(issuedToken) }
+    );
+    if (!userRes.ok){
+      await remoteSignOut(issuedToken);
+      $("adminLoginErr").textContent = "Unable to verify administrator role.";
+      return;
+    }
+    const rows = await userRes.json().catch(() => []);
+    const profile = Array.isArray(rows) ? rows[0] : null;
+    if (!profile || profile.role !== "admin"){
+      await remoteSignOut(issuedToken);
+      $("adminLoginErr").textContent = "Access denied. This portal is restricted to authorized administrators only.";
+      return;
+    }
+
+    authSession = {
+      accessToken: issuedToken,
+      user: { id: profile.id, name: profile.name || "Admin", email: profile.email || email }
+    };
+    $("adminPassword").value = "";
+    $("adminWho").textContent = authSession.user.email;
+    $("adminAuthView").classList.add("hidden");
+    $("adminApp").classList.remove("hidden");
+    await loadDashboardData();
+  } catch {
+    if (issuedToken) await remoteSignOut(issuedToken);
+    $("adminLoginErr").textContent = "Could not reach the authentication server. Please try again.";
+  } finally {
+    $("adminSignInBtn").disabled = !isConfigured();
+  }
+});
+
+$("adminLogoutBtn").addEventListener("click", async () => {
+  const token = authSession?.accessToken;
+  lockToLogin();
+  await remoteSignOut(token);
+});
+
+const adminTabs = [...document.querySelectorAll("#adminTabs [role=tab]")];
+adminTabs.forEach(b => b.addEventListener("click", () => {
+  adminTabs.forEach(t => t.setAttribute("aria-selected", String(t === b)));
+  document.querySelectorAll(".admin-pane").forEach(p => p.classList.toggle("active", p.id === b.dataset.pane));
+  if (b.dataset.pane === "pane-summary") renderSummary();
+}));
+
+async function loadDashboardData(){
+  if (!authSession) return;
+  try {
+    const [ordRes, menuRes] = await Promise.all([
+      apiFetch("/rest/v1/orders?select=*,order_items(*)&order=created_at.desc"),
+      apiFetch("/rest/v1/menu_items?select=*&order=category.asc,name.asc")
+    ]);
+    if (!ordRes.ok || !menuRes.ok) throw new Error("fetch_failed");
+    orders = await ordRes.json();
+    menuItems = await menuRes.json();
+    renderOrders();
+    renderMenu();
+    renderSummary();
+  } catch (err) {
+    if (err.message !== "unauthorized"){
+      $("adminOrdersErr").textContent = "Could not load dashboard data from the server.";
+    }
+  }
+}
+
+function formatItemLine(it){
+  const parts = [];
+  if (it.weight_kg) parts.push(`${it.weight_kg} kg`);
+  if (it.diet) parts.push(it.diet);
+  if (it.cake_message) parts.push(`Msg: "${it.cake_message}"`);
+  if (it.special_notes) parts.push(`Note: ${it.special_notes}`);
+  const summary = parts.length ? ` (${parts.join(" · ")})` : "";
+  return `${it.quantity} × ${it.flavour}${summary} · ${rupee(Number(it.unit_price) * Number(it.quantity))}`;
+}
+
+function renderOrders(){
+  const wrap = $("adminOrdersList");
+  wrap.replaceChildren();
+  if (!orders.length){
+    const p = document.createElement("p"); p.className = "hint"; p.textContent = "No orders received yet.";
+    wrap.appendChild(p);
+    return;
+  }
+  orders.forEach(ord => {
+    const card = document.createElement("article"); card.className = "order-card";
+    const top = document.createElement("div"); top.className = "order-card-top";
+    const h3 = document.createElement("h3"); h3.textContent = `${ord.order_id} · ${ord.customer_name}`;
+    const st = document.createElement("strong");
+    st.style.color = ord.status === "Cancelled" ? "var(--muted)" : "var(--berry)";
+    st.textContent = ord.status;
+    top.append(h3, st);
+
+    const meta = document.createElement("div"); meta.className = "order-card-meta";
+    [
+      `Placed: ${(ord.created_at || "").slice(0, 10)}`,
+      `Needed: ${ord.date_needed}`,
+      `Phone: ${ord.customer_phone}`,
+      ord.fulfillment_mode === "Delivery" ? `Delivery: ${ord.delivery_address}` : "Pickup"
+    ].forEach(t => {
+      const s = document.createElement("span"); s.textContent = t; meta.appendChild(s);
+    });
+
+    const ul = document.createElement("ul"); ul.className = "order-card-items";
+    (ord.order_items || []).forEach(it => {
+      const li = document.createElement("li"); li.textContent = formatItemLine(it); ul.appendChild(li);
+    });
+
+    const foot = document.createElement("div"); foot.className = "order-card-foot";
+    const totals = document.createElement("span");
+    const tStrong = document.createElement("strong"); tStrong.textContent = rupee(ord.total_amount);
+    const aStrong = document.createElement("strong"); aStrong.textContent = rupee(ord.advance_amount);
+    totals.append("Total: ", tStrong, " · 50% advance: ", aStrong);
+
+    const sel = document.createElement("select");
+    sel.setAttribute("aria-label", `Order status for ${ord.order_id}`);
+    ["Pending", "Confirmed", "Completed", "Cancelled"].forEach(v => {
+      const o = new Option(v, v);
+      if (ord.status === v) o.selected = true;
+      sel.add(o);
+    });
+    sel.addEventListener("change", async () => {
+      const prev = ord.status;
+      const next = sel.value;
+      try {
+        const res = await apiFetch(`/rest/v1/orders?order_id=eq.${encodeURIComponent(ord.order_id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+          body: JSON.stringify({ status: next })
+        });
+        if (!res.ok) throw new Error("save_failed");
+        ord.status = next;
+        st.textContent = next;
+        st.style.color = next === "Cancelled" ? "var(--muted)" : "var(--berry)";
+        $("adminOrdersErr").textContent = "";
+        renderSummary();
+      } catch (err) {
+        sel.value = prev;
+        if (err.message !== "unauthorized"){
+          $("adminOrdersErr").textContent = "Could not update order status.";
+        }
+      }
+    });
+
+    foot.append(totals, sel);
+    card.append(top, meta, ul, foot);
+    wrap.appendChild(card);
+  });
+}
+
+function renderMenu(){
+  const wrap = $("adminMenuStock");
+  wrap.replaceChildren();
+  CATEGORIES.forEach(cat => {
+    const items = menuItems.filter(i => i.category === cat);
+    const sec = document.createElement("div"); sec.className = "stock-cat";
+    const h3 = document.createElement("h3"); h3.textContent = cat;
+    const list = document.createElement("div"); list.className = "stock-list";
+
+    if (!items.length){
+      const p = document.createElement("p"); p.className = "hint"; p.textContent = "No items in this category yet.";
+      list.appendChild(p);
+    }
+
+    items.forEach(it => {
+      const row = document.createElement("div");
+      row.className = `stock-row${it.in_stock === false ? " oos" : ""}`;
+
+      if (editingItemId === it.id){
+        const form = document.createElement("form"); form.className = "stock-edit-form"; form.noValidate = true;
+        const grid = document.createElement("div"); grid.className = "row";
+
+        const idPrefix = `edit-${String(it.id).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+        const f1 = document.createElement("div"); f1.className = "f";
+        const l1 = document.createElement("label"); l1.htmlFor = `${idPrefix}-name`; l1.textContent = "Item name";
+        const i1 = document.createElement("input"); i1.id = `${idPrefix}-name`; i1.type = "text"; i1.value = it.name; f1.append(l1, i1);
+
+        const f2 = document.createElement("div"); f2.className = "f";
+        const l2 = document.createElement("label"); l2.htmlFor = `${idPrefix}-price`; l2.textContent = "Price (₹)";
+        const i2 = document.createElement("input"); i2.id = `${idPrefix}-price`; i2.type = "number"; i2.step = "0.01"; i2.min = "0.01"; i2.value = String(it.price); f2.append(l2, i2);
+
+        const f3 = document.createElement("div"); f3.className = "f";
+        const l3 = document.createElement("label"); l3.htmlFor = `${idPrefix}-pricing`; l3.textContent = "Pricing";
+        const s3 = document.createElement("select"); s3.id = `${idPrefix}-pricing`;
+        s3.add(new Option("Fixed price", "fixed")); s3.add(new Option("Per kg", "kg"));
+        s3.value = it.is_per_kg ? "kg" : "fixed"; f3.append(l3, s3);
+
+        const f4 = document.createElement("div"); f4.className = "f";
+        const l4 = document.createElement("label"); l4.htmlFor = `${idPrefix}-note`; l4.textContent = "Note";
+        const i4 = document.createElement("input"); i4.id = `${idPrefix}-note`; i4.type = "text"; i4.value = it.note || ""; i4.placeholder = "e.g. 250 g / 500 g"; f4.append(l4, i4);
+
+        const btns = document.createElement("div"); btns.className = "stock-edit-btns";
+        const sv = document.createElement("button"); sv.type = "submit"; sv.className = "btn berry sm"; sv.textContent = "Save";
+        const cn = document.createElement("button"); cn.type = "button"; cn.className = "text-btn dark"; cn.textContent = "Cancel";
+        cn.addEventListener("click", () => { editingItemId = null; renderMenu(); });
+        btns.append(sv, cn);
+
+        const err = document.createElement("p"); err.className = "err";
+        grid.append(f1, f2, f3, f4, btns); form.append(grid, err);
+        form.addEventListener("submit", async e => {
+          e.preventDefault();
+          const name = i1.value.trim();
+          const price = Number(i2.value);
+          if (!name || !Number.isFinite(price) || price <= 0){
+            err.textContent = "Enter an item name and valid price.";
+            return;
+          }
+          try {
+            const res = await apiFetch(`/rest/v1/menu_items?id=eq.${encodeURIComponent(it.id)}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+              body: JSON.stringify({ name, price, is_per_kg: s3.value === "kg", note: i4.value.trim(), updated_at: new Date().toISOString() })
+            });
+            if (!res.ok) throw new Error("save_failed");
+            const updated = await res.json();
+            Object.assign(it, updated[0] || { name, price, is_per_kg: s3.value === "kg", note: i4.value.trim() });
+            editingItemId = null;
+            renderMenu();
+          } catch (ex) {
+            if (ex.message !== "unauthorized") err.textContent = "Could not save item changes.";
+          }
+        });
+        row.appendChild(form);
+        list.appendChild(row);
+        return;
+      }
+
+      const info = document.createElement("div");
+      const ns = document.createElement("strong"); ns.className = "stock-name";
+      ns.textContent = `${it.name} · ${rupee(it.price)}${it.is_per_kg ? " / kg" : ""}`;
+      info.appendChild(ns);
+      if (it.note){
+        const nt = document.createElement("span"); nt.className = "hint"; nt.textContent = ` (${it.note})`;
+        info.appendChild(nt);
+      }
+
+      const actions = document.createElement("div"); actions.className = "stock-actions";
+      const eb = document.createElement("button"); eb.type = "button"; eb.className = "text-btn dark"; eb.textContent = "Edit";
+      eb.addEventListener("click", () => { editingItemId = it.id; renderMenu(); });
+      const tb = document.createElement("button"); tb.type = "button"; tb.className = "text-btn dark";
+      tb.textContent = it.in_stock === false ? "Mark in stock" : "Mark out of stock";
+      tb.addEventListener("click", async () => {
+        const next = it.in_stock === false;
+        try {
+          const res = await apiFetch(`/rest/v1/menu_items?id=eq.${encodeURIComponent(it.id)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ in_stock: next, updated_at: new Date().toISOString() })
+          });
+          if (!res.ok) throw new Error("save_failed");
+          it.in_stock = next;
+          $("addMenuErr").textContent = "";
+          renderMenu();
+        } catch (ex) {
+          if (ex.message !== "unauthorized") $("addMenuErr").textContent = "Could not update stock status.";
+        }
+      });
+      const rb = document.createElement("button"); rb.type = "button"; rb.className = "text-btn"; rb.textContent = "Remove";
+      rb.addEventListener("click", async () => {
+        try {
+          const res = await apiFetch(`/rest/v1/menu_items?id=eq.${encodeURIComponent(it.id)}`, { method: "DELETE" });
+          if (!res.ok) throw new Error("delete_failed");
+          menuItems = menuItems.filter(m => m.id !== it.id);
+          if (editingItemId === it.id) editingItemId = null;
+          $("addMenuErr").textContent = "";
+          renderMenu();
+        } catch (ex) {
+          if (ex.message !== "unauthorized") $("addMenuErr").textContent = "Could not remove menu item.";
+        }
+      });
+      actions.append(eb, tb, rb);
+      row.append(info, actions);
+      list.appendChild(row);
+    });
+    sec.append(h3, list);
+    wrap.appendChild(sec);
+  });
+}
+
+$("addMenuItemForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const category = $("newCat").value;
+  const name = $("newName").value.trim();
+  const price = Number($("newPrice").value);
+  const mode = $("newNote").value;
+  if (!name || !Number.isFinite(price) || price <= 0){
+    $("addMenuErr").textContent = "Enter an item name and valid price.";
+    return;
+  }
+  try {
+    const res = await apiFetch("/rest/v1/menu_items", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({
+        category, name, price,
+        is_per_kg: mode === "kg",
+        note: mode === "fixed" || mode === "kg" ? "" : mode,
+        in_stock: true
+      })
+    });
+    if (!res.ok) throw new Error("create_failed");
+    const created = await res.json();
+    if (created[0]) menuItems.push(created[0]);
+    $("addMenuErr").textContent = "";
+    $("addMenuItemForm").reset();
+    renderMenu();
+  } catch (ex) {
+    if (ex.message !== "unauthorized") $("addMenuErr").textContent = "Could not add menu item.";
+  }
+});
+
+const todayIso = new Date().toISOString().slice(0, 10);
+$("sumDay").value = todayIso;
+$("sumMonth").value = todayIso.slice(0, 7);
+$("sumYear").value = todayIso.slice(0, 4);
+
+function syncSummaryPickers(){
+  const p = $("sumPeriod").value;
+  $("sumDayWrap").style.display = p === "day" ? "" : "none";
+  $("sumMonthWrap").style.display = p === "month" ? "" : "none";
+  $("sumYearWrap").style.display = p === "year" ? "" : "none";
+  renderSummary();
+}
+["sumPeriod", "sumDay", "sumMonth", "sumYear"].forEach(id => $(id).addEventListener("change", syncSummaryPickers));
+
+function renderBars(el, entries, maxVal, fillClass = ""){
+  el.replaceChildren();
+  if (!entries.length){
+    const p = document.createElement("p"); p.className = "hint"; p.textContent = "No orders in this period.";
+    el.appendChild(p);
+    return;
+  }
+  entries.forEach(([label, val, text]) => {
+    const item = document.createElement("div"); item.className = "bar-item";
+    const row = document.createElement("div"); row.className = "top-row";
+    const l = document.createElement("span"); l.textContent = label;
+    const r = document.createElement("span"); r.textContent = text;
+    row.append(l, r);
+    const track = document.createElement("div"); track.className = "bar-track";
+    const fill = document.createElement("div"); fill.className = `bar-fill ${fillClass}`;
+    fill.style.width = `${Math.max(4, Math.round((val / (maxVal || 1)) * 100))}%`;
+    track.appendChild(fill); item.append(row, track); el.appendChild(item);
+  });
+}
+
+function renderSummary(){
+  const period = $("sumPeriod").value;
+  const key = period === "day" ? $("sumDay").value : period === "month" ? $("sumMonth").value : $("sumYear").value;
+  const filtered = orders.filter(o => o.status !== "Cancelled" && (o.created_at || "").startsWith(key));
+  const revenue = filtered.reduce((s, o) => s + Number(o.total_amount || 0), 0);
+  const advance = filtered.reduce((s, o) => s + Number(o.advance_amount || 0), 0);
+  const completed = filtered.filter(o => o.status === "Completed").length;
+
+  $("kpiOrders").textContent = String(filtered.length);
+  $("kpiRevenue").textContent = rupee(revenue);
+  $("kpiAdvance").textContent = rupee(advance);
+  $("kpiCompleted").textContent = String(completed);
+
+  const byCat = {}, byItem = {};
+  filtered.forEach(o => (o.order_items || []).forEach(it => {
+    byCat[it.item_type] = (byCat[it.item_type] || 0) + Number(it.unit_price) * Number(it.quantity);
+    byItem[it.flavour] = (byItem[it.flavour] || 0) + Number(it.quantity);
+  }));
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  renderBars($("catBreakdown"), cats.map(([k, v]) => [k, v, rupee(v)]), cats[0]?.[1] || 1);
+  const tops = Object.entries(byItem).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  renderBars($("topItemsBreakdown"), tops.map(([k, v]) => [k, v, `${v} sold`]), tops[0]?.[1] || 1, "brown");
+}
+
+window.addEventListener("beforeunload", () => { authSession = null; });
+applyConfigState();
+</script>
+</body>
+</html>

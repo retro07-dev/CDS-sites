@@ -4,9 +4,10 @@ Reference document for upgrading [frontend/index.html](../frontend/index.html) f
 
 ## 1. Current Sample vs. Production Database
 
-| Feature | Current Sample (`localStorage`) | With a Production Database |
+| Feature | Current Sample (Static Frontend) | With a Production Database |
 | --- | --- | --- |
-| Customer & owner login | Stored locally in one browser (`cs_session_v1`, `cs_customers_v1`) | Secure server-side authentication with hashed passwords & real Google OAuth |
+| Admin login & dashboard | Separate fail-closed [frontend/admin.html](../frontend/admin.html) (no hardcoded credentials; locked until Supabase Auth is configured) | Server-verified Supabase Auth JWT + `users.role = 'admin'` checked via RLS |
+| Public storefront | [frontend/index.html](../frontend/index.html) has no login page; customers browse and place demo orders directly | Same login-free storefront submitting orders through a server-validated API |
 | Menu & out-of-stock updates | Visible only on the same browser (`cs_menu_v1`) | Live sync across all visitors and devices immediately |
 | Received orders | Saved per browser (`cs_orders_v1`) | Centralized order book shared between customers and the owner |
 | Business summary | Calculated from local sample data | Accurate day, month, and year reporting across all real orders |
@@ -103,7 +104,7 @@ Reference document for upgrading [frontend/index.html](../frontend/index.html) f
    - **Supabase (PostgreSQL):** Create a Supabase project and run [backend/schema.sql](../backend/schema.sql) in the SQL Editor (all monetary columns use `NUMERIC(10, 2)` for exact fractional INR `₹` values).
    - **Firebase (Firestore alternative):** Create a Firebase project and use top-level collections `users`, `menu_items`, `orders` (embedding `items` array directly inside each order document, storing monetary values cleanly as numeric INR amounts or integer paise consistently), `payments`, and `site_settings`. Enforce access via Firestore Security Rules (`request.auth.uid == resource.data.user_id` for customer reads, `request.auth.token.admin == true` for owner writes) and add a composite index on `orders` (`user_id` + `created_at`) and `created_at` for dashboard filtering.
 2. **Replace `localStorage` helpers** — Swap `loadJson` / `saveJson` calls for `menu_items`, `orders`, and `users` with authenticated API queries.
-3. **Enable real authentication** — Connect Email/Phone + Password and Google OAuth; assign `role = 'admin'` only to Priya’s account on the server.
+3. **Enable administrator authentication** — Configure `ADMIN_AUTH_CONFIG.supabaseUrl` and `ADMIN_AUTH_CONFIG.supabaseAnonKey` in [frontend/admin.html](../frontend/admin.html) with Supabase Auth; assign `role = 'admin'` only to authorized administrator rows in `public.users` on the server (never rely on client-side checks alone).
 4. **Apply access control (RLS)** —
    - Public visitors: read-only access to `menu_items`.
    - Customers: create orders and read only their own rows in `orders`, `order_items`, and `payments`.

@@ -32,7 +32,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:#5A3E2B;font:500 1rem/
 button,input,select,textarea{font:inherit}
 :focus-visible{outline:3px solid var(--berry);outline-offset:3px}
 .hidden{display:none !important}
-body.is-admin .order-only{display:none !important}
 
 /* ---------- Deck: sections step one full screen at a time ---------- */
 #deck{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;transition:transform .9s var(--ease)}
@@ -323,7 +322,7 @@ body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9
 #s4 .tag{position:absolute;left:0;right:0;bottom:clamp(1rem,3vh,2rem);text-align:center;margin:0;font:700 clamp(1.6rem,4.5vw,3.6rem)/1 var(--display);color:var(--brown);z-index:1}
 #s4 .tag span{color:var(--berry)}
 
-/* ---------- Dialogs (Order, Login, My Orders, Admin Dashboard) ---------- */
+/* ---------- Dialogs (Order) ---------- */
 dialog{
   border:0;padding:0;background:var(--cream);color:var(--brown);
   width:min(560px,94vw);max-height:90vh;border-radius:2px;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);
@@ -367,73 +366,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
 .text-btn{background:none;border:0;padding:0;font:600 .88rem var(--text);color:var(--berry);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .text-btn.dark{color:var(--brown)}
 
-/* ---------- Split Wave Login Card ---------- */
-#loginDlg{
-  width:min(900px,95vw);max-height:92vh;padding:0;overflow:hidden;
-  background:transparent;border-radius:28px;
-  box-shadow:0 32px 80px -18px rgba(24,14,8,.68), 0 0 0 1px rgba(246,240,230,.18);
-}
-.login-card{
-  position:relative;display:grid;min-height:500px;max-height:92vh;
-  background:var(--cream);overflow:hidden;border-radius:28px;
-}
-@media (min-width:740px){.login-card{grid-template-columns:.95fr 1.05fr}}
-.login-art{
-  position:relative;min-width:0;overflow:hidden;background:#3E2718;color:#FFFDF9;
-  padding:2.25rem 2rem;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.85rem;z-index:1;
-}
-.login-art .la-bg{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
-  filter:blur(3px);transform:scale(1.06);z-index:0;pointer-events:none;
-}
-.login-art::after{
-  content:"";position:absolute;inset:0;background:rgba(42,24,14,.36);z-index:1;pointer-events:none;
-}
-.login-art .la-brand{
-  position:relative;z-index:2;font:700 clamp(2.1rem,3.6vw,3rem)/1.05 var(--display);
-  color:#FFFDF9;text-shadow:0 3px 14px rgba(24,12,6,.65);
-}
-.login-art .la-cap{
-  position:relative;z-index:2;font-size:.98rem;font-weight:500;color:#F8EFE4;
-  max-width:26ch;margin:0;text-shadow:0 2px 10px rgba(24,12,6,.65);
-}
-.login-form-side{
-  position:relative;min-width:0;background:var(--brown);color:var(--cream);
-  padding:2rem clamp(1.5rem,3.5vw,2.5rem);display:flex;flex-direction:column;justify-content:center;gap:.9rem;z-index:2;
-  overflow-y:auto;
-}
-@media (min-width:740px){
-  .login-form-side::before{
-    content:"";position:absolute;top:0;bottom:0;left:-68px;width:70px;pointer-events:none;
-    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 70 500' preserveAspectRatio='none'%3E%3Cpath d='M70 0 C18 85, 58 190, 22 280 C-10 365, 52 435, 24 500 L70 500 Z' fill='%233E2718'/%3E%3C/svg%3E") no-repeat center/100% 100%;
-  }
-}
-.login-form-side .x{position:absolute;top:.75rem;right:.75rem;color:var(--cream)}
-.login-form-side h2{font:700 2.1rem/1.05 var(--display);margin:0}
-.login-form-side .hint{color:var(--muted-light)}
-.login-form-side input{background:var(--brown-dark);border-color:var(--dark-rule);color:var(--cream);border-radius:12px}
-.login-form-side input::placeholder{color:#C8B6A4}
-.login-form-side input:focus{border-color:var(--berry)}
-.login-form-side .btn{border-radius:12px}
-.login-form-side .demo-note{background:var(--brown-dark);color:var(--muted-light);border-radius:12px}
-.login-form-side .err{color:#F3A6BA}
-.login-switch{background:none;border:0;padding:0;color:var(--cream);font:600 .9rem var(--text);text-decoration:underline;text-underline-offset:4px;cursor:pointer;justify-self:start}
-.login-fade{transition:opacity .28s ease,transform .28s ease}
-.login-card.swapping .login-fade{opacity:0;transform:translateY(8px)}
-
-/* Organic wave sweep curtain */
-.wave-curtain{
-  position:absolute;inset:0;z-index:10;pointer-events:none;
-  transform:translateX(115%);display:flex;align-items:stretch;
-}
-.wave-curtain svg{width:130%;height:100%;flex:none;margin-left:-15%}
-.login-card.sweeping .wave-curtain{animation:waveSweep .76s var(--ease) forwards}
-@keyframes waveSweep{
-  0%{transform:translateX(115%)}
-  48%{transform:translateX(-8%)}
-  100%{transform:translateX(-118%)}
-}
-
 /* Order two-column grid inside dialog */
 .order-layout{display:grid;gap:2rem;align-items:start}
 @media (min-width:820px){
@@ -461,55 +393,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
 .oc-box h3{font:700 2rem/1.05 var(--display);margin:0;color:var(--berry)}
 .oc-items{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
 .oc-items li{display:flex;justify-content:space-between;gap:1rem;font-size:.94rem}
-
-/* Orders & Admin panels inside dialogs */
-.admin-tabs{display:flex;flex-wrap:wrap;gap:1.25rem;margin-bottom:1.25rem}
-.admin-tabs button{background:none;border:0;padding:.45rem 0;font:600 .98rem var(--text);color:var(--muted);cursor:pointer;position:relative}
-.admin-tabs button[aria-selected="true"]{color:var(--brown);font-weight:700}
-.admin-tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--berry)}
-.admin-pane{display:none}
-.admin-pane.active{display:block}
-.orders-list{display:grid;gap:.9rem}
-.order-card{background:var(--card);padding:1.15rem 1.25rem;display:grid;gap:.5rem}
-.order-card-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem}
-.order-card-top h3{font:700 1.22rem var(--display);margin:0}
-.order-card-meta{display:flex;flex-wrap:wrap;gap:.25rem 1.2rem;font-size:.88rem;color:var(--muted)}
-.order-card-items{margin:0;padding-left:1.1rem;font-size:.9rem}
-.order-card-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem}
-.order-card select{width:auto;min-width:145px;min-height:38px;padding:.3rem .6rem}
-
-.menu-admin-form{background:var(--card);padding:1.15rem;display:grid;gap:.85rem;margin-bottom:1.5rem}
-.menu-admin-form .row,.stock-edit-form .row{display:grid;gap:.75rem}
-@media (min-width:820px){
-  .menu-admin-form .row{grid-template-columns:1.1fr 1.5fr .85fr 1fr auto;align-items:end}
-  .stock-edit-form .row{grid-template-columns:1.5fr .8fr 1fr 1.1fr auto;align-items:end}
-}
-.stock-cat{margin-bottom:1.35rem}
-.stock-cat h3{font:700 1.3rem var(--display);margin:0 0 .6rem}
-.stock-list{display:grid;gap:.5rem}
-.stock-row{background:var(--card);padding:.8rem 1rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.65rem}
-.stock-row.oos .stock-name{color:var(--muted);text-decoration:line-through}
-.stock-actions,.stock-edit-btns{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
-.stock-edit-form{width:100%;display:grid;gap:.65rem}
-
-.summary-controls{display:flex;flex-wrap:wrap;gap:.85rem;align-items:end;margin-bottom:1.25rem}
-.summary-controls .f{min-width:160px}
-.kpi-grid{display:grid;gap:.85rem;margin-bottom:1.5rem}
-@media (min-width:680px){.kpi-grid{grid-template-columns:repeat(4,1fr)}}
-.kpi{background:var(--card);padding:1rem 1.15rem}
-.kpi span{display:block;font-size:.86rem;color:var(--muted);margin-bottom:.25rem}
-.kpi strong{font:700 1.75rem/1.1 var(--display);color:var(--brown)}
-.kpi strong.accent{color:var(--berry)}
-.breakdown-grid{display:grid;gap:1.15rem}
-@media (min-width:780px){.breakdown-grid{grid-template-columns:1fr 1fr}}
-.panel-box{background:var(--card);padding:1.2rem;display:grid;gap:.85rem;align-content:start}
-.panel-box h3{font:700 1.3rem var(--display);margin:0}
-.bar-list{display:grid;gap:.7rem}
-.bar-item{display:grid;gap:.25rem}
-.bar-item .top-row{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600}
-.bar-track{height:9px;background:var(--surface);width:100%}
-.bar-fill{height:100%;background:var(--berry)}
-.bar-fill.brown{background:var(--brown)}
 
 /* ---------- Tablets, Phones & Compact Landscape Viewports ---------- */
 @media (max-width:860px), (max-height:540px){
@@ -542,10 +425,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
   dialog{width:95vw;max-height:92dvh}
   dialog.wide{width:96vw}
   .dlg{max-height:92dvh;padding:1.25rem}
-  #loginDlg{border-radius:20px;max-height:92dvh;overflow-y:auto}
-  .login-card{border-radius:20px;min-height:0;max-height:none}
-  .login-art{min-height:155px;padding:1.35rem 1.25rem}
-  .login-form-side{padding:1.5rem 1.25rem 1.75rem}
 }
 @media (max-width:520px){
   header.top{flex-direction:column;align-items:center;gap:.35rem;padding:calc(.6rem + env(safe-area-inset-top,0px)) .85rem .5rem}
@@ -589,7 +468,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
   .story-main-img{aspect-ratio:4/3;max-height:175px}
   .story-accent-img{width:42%;left:-8%;bottom:-6%}
   .order-layout{gap:1.25rem}
-  .menu-admin-form .row,.stock-edit-form .row{grid-template-columns:1fr}
 }
 @media (max-height:740px) and (min-width:861px) and (min-height:541px){
   .wheel-wrap{width:min(38vw,54dvh,420px)}
@@ -621,10 +499,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
     <a href="#s2" data-go="1">Menu</a>
     <a href="#s3" data-go="2">Story</a>
     <a href="#s4" data-go="3" id="navInfoLink">Info</a>
-    <button type="button" class="hidden" id="navMyOrders">My orders</button>
-    <button type="button" class="hidden" id="navAdmin">Dashboard</button>
-    <button type="button" id="navLogin">Login</button>
-    <button type="button" class="hidden" id="navLogout">Logout</button>
   </nav>
 </header>
 
@@ -735,54 +609,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
     <p class="tag">Home-baked <span>Made just for you</span></p>
   </section>
 </main>
-
-<!-- UNIFIED SPLIT-WAVE LOGIN DIALOG -->
-<dialog id="loginDlg" aria-labelledby="loginTitle">
-  <div class="login-card" id="loginCard">
-    <div class="wave-curtain" aria-hidden="true">
-      <svg viewBox="0 0 1200 600" preserveAspectRatio="none">
-        <path d="M180 0 C40 120, 220 260, 90 400 C10 490, 140 550, 110 600 L1080 600 C1190 470, 1010 320, 1130 180 C1190 95, 1090 35, 1120 0 Z" fill="#3E2718"/>
-      </svg>
-    </div>
-
-    <div class="login-art">
-      <img class="la-bg" src="images/login-cake.jpg" alt="" aria-hidden="true">
-      <div class="la-brand login-fade">Crumb Story</div>
-      <p class="la-cap login-fade" id="loginArtCap">Your sweet · Our home · Baked to order</p>
-    </div>
-
-    <div class="login-form-side">
-      <button class="x" type="button" data-close="loginDlg" aria-label="Close">×</button>
-      <h2 id="loginTitle" class="login-fade">Sign in</h2>
-      <p class="hint login-fade" id="loginPrompt">Sign in with your mobile number to order, or switch to owner sign in.</p>
-      <form id="unifiedLoginForm" class="login-fade" novalidate>
-        <div class="f">
-          <label for="loginId" id="loginIdLabel">Email or mobile number</label>
-          <input id="loginId" type="text" placeholder="you@example.com or 10-digit mobile" autocomplete="username">
-        </div>
-        <div class="f" id="loginNameWrap">
-          <label for="loginName">Your name (first login only)</label>
-          <input id="loginName" type="text" placeholder="e.g. Ananya Rao" autocomplete="name">
-        </div>
-        <p class="hint hidden" id="loginWelcome" style="margin:0;color:#F8E7EB;font-weight:600"></p>
-        <div class="f" id="loginPassWrap">
-          <label for="loginPass">Password</label>
-          <input id="loginPass" type="password" placeholder="Enter your password" autocomplete="current-password">
-        </div>
-        <p class="err" id="loginErr"></p>
-        <button class="btn berry" type="submit" id="loginSubmitBtn">Sign in</button>
-        <button class="btn" type="button" id="googleSignInBtn" style="border-color:#F4EAE0;color:#FFFDF9;gap:.65rem">
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.2-1.4 3.6-5.5 3.6-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.9 1.5l2.6-2.5C16.8 2.9 14.6 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.7H12z"/>
-          </svg>
-          Continue with Google
-        </button>
-        <button type="button" class="login-switch" id="loginSwitchBtn">Owner? Sign in here</button>
-        <div class="demo-note" id="loginDemoNote">First-time customers: enter your name once, and we remember it next time. Owner demo: <strong>admin@crumbstory.in</strong> / <strong>crumb2026</strong></div>
-      </form>
-    </div>
-  </div>
-</dialog>
 
 <!-- CUSTOMER ORDER & MULTI-ITEM CART DIALOG -->
 <dialog id="orderDlg" class="wide" aria-labelledby="orderTitle">
@@ -945,73 +771,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
   </div>
 </dialog>
 
-<!-- CUSTOMER MY ORDERS DIALOG -->
-<dialog id="myOrdersDlg" class="wide" aria-labelledby="myOrdersTitle">
-  <div class="dlg">
-    <div class="dlg-head">
-      <h2 id="myOrdersTitle">My orders</h2>
-      <button class="x" type="button" data-close="myOrdersDlg" aria-label="Close">×</button>
-    </div>
-    <p class="hint" id="myOrdersSub" style="margin-bottom:1rem"></p>
-    <div class="orders-list" id="myOrdersList"></div>
-  </div>
-</dialog>
-
-<!-- OWNER / ADMIN DASHBOARD DIALOG -->
-<dialog id="adminDlg" class="wide" aria-labelledby="adminTitle">
-  <div class="dlg">
-    <div class="dlg-head">
-      <h2 id="adminTitle">Owner dashboard</h2>
-      <button class="x" type="button" data-close="adminDlg" aria-label="Close">×</button>
-    </div>
-
-    <div class="admin-tabs" role="tablist" id="adminTabs">
-      <button role="tab" aria-selected="true" data-pane="pane-orders">Received orders</button>
-      <button role="tab" aria-selected="false" data-pane="pane-menu">Menu and stock</button>
-      <button role="tab" aria-selected="false" data-pane="pane-summary">Business summary</button>
-    </div>
-
-    <div id="pane-orders" class="admin-pane active">
-      <p class="err" id="adminOrdersErr"></p>
-      <div class="orders-list" id="adminOrdersList"></div>
-    </div>
-
-    <div id="pane-menu" class="admin-pane">
-      <form class="menu-admin-form" id="addMenuItemForm" novalidate>
-        <h3 style="font:700 1.3rem var(--display);margin:0">Add new item</h3>
-        <div class="row">
-          <div class="f"><label for="newCat">Category</label><select id="newCat"><option>Cakes</option><option>Cookies</option><option>Chocolates</option><option>Brownies</option></select></div>
-          <div class="f"><label for="newName">Item name</label><input id="newName" type="text" placeholder="e.g. Pineapple cake"></div>
-          <div class="f"><label for="newPrice">Price (₹)</label><input id="newPrice" type="number" min="1" placeholder="600"></div>
-          <div class="f"><label for="newNote">Pricing / note</label><select id="newNote"><option value="fixed">Fixed price</option><option value="kg">Per kg</option><option value="250 g / 500 g">250 g / 500 g pack</option><option value="Box of 6">Box of 6</option></select></div>
-          <button class="btn berry sm" type="submit">Add item</button>
-        </div>
-        <p class="err" id="addMenuErr"></p>
-      </form>
-      <div id="adminMenuStock"></div>
-    </div>
-
-    <div id="pane-summary" class="admin-pane">
-      <div class="summary-controls">
-        <div class="f"><label for="sumPeriod">Summary period</label><select id="sumPeriod"><option value="day">Selected day</option><option value="month" selected>Selected month</option><option value="year">Selected year</option></select></div>
-        <div class="f" id="sumDayWrap" style="display:none"><label for="sumDay">Choose day</label><input id="sumDay" type="date"></div>
-        <div class="f" id="sumMonthWrap"><label for="sumMonth">Choose month</label><input id="sumMonth" type="month"></div>
-        <div class="f" id="sumYearWrap" style="display:none"><label for="sumYear">Choose year</label><input id="sumYear" type="number" min="2021" max="2035"></div>
-      </div>
-      <div class="kpi-grid">
-        <div class="kpi"><span>Total orders</span><strong id="kpiOrders">0</strong></div>
-        <div class="kpi"><span>Gross revenue</span><strong class="accent" id="kpiRevenue">₹0</strong></div>
-        <div class="kpi"><span>50% advance expected</span><strong id="kpiAdvance">₹0</strong></div>
-        <div class="kpi"><span>Completed orders</span><strong id="kpiCompleted">0</strong></div>
-      </div>
-      <div class="breakdown-grid">
-        <div class="panel-box"><h3>Revenue by category</h3><div class="bar-list" id="catBreakdown"></div></div>
-        <div class="panel-box"><h3>Top items</h3><div class="bar-list" id="topItemsBreakdown"></div></div>
-      </div>
-    </div>
-  </div>
-</dialog>
-
 <script>
 const SITE_CONFIG = {
   whatsappNumber: "91XXXXXXXXXX",
@@ -1021,8 +780,7 @@ const SITE_CONFIG = {
   pickupHours: "Daily, 11 am to 8 pm"
 };
 
-const STORAGE_KEYS = { menu: "cs_menu_v1", orders: "cs_orders_v1", session: "cs_session_v1", customers: "cs_customers_v1" };
-const ADMIN_DEMO = { email: "admin@crumbstory.in", pass: "crumb2026" };
+const STORAGE_KEYS = { menu: "cs_menu_v1", orders: "cs_orders_v1" };
 
 const DEFAULT_MENU = {
   Cakes: [
@@ -1159,7 +917,6 @@ function seedOrders(){
 }
 let orders = loadJson(STORAGE_KEYS.orders, seedOrders());
 if (!localStorage.getItem(STORAGE_KEYS.orders)) saveJson(STORAGE_KEYS.orders, orders);
-let session = loadJson(STORAGE_KEYS.session, null);
 
 /* Populate footer/info links */
 $("infoPickup").textContent = `${SITE_CONFIG.pickupHours} · ${SITE_CONFIG.pickupArea}`;
@@ -1559,7 +1316,6 @@ function renderSpotlight(){
     return;
   }
   const oos = item.inStock === false;
-  const isAdmin = session?.role === "admin";
 
   const img = document.createElement("img");
   img.className = "prod-spot-img";
@@ -1603,7 +1359,7 @@ function renderSpotlight(){
     tag.className = "oos-txt";
     tag.textContent = "Out of stock";
     actions.appendChild(tag);
-  } else if (!isAdmin){
+  } else {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn berry sm";
@@ -1619,7 +1375,6 @@ function renderSpotlight(){
 const tabs = [...document.querySelectorAll("#tabs [role=tab]")];
 
 function renderMenuList(){
-  const isAdmin = session?.role === "admin";
   const list = MENU[activeCat] || [];
   const menuEl = $("menu");
   menuEl.classList.toggle("compact", list.length > 5);
@@ -1662,7 +1417,7 @@ function renderMenuList(){
       oosSpan.className = "oos-txt";
       oosSpan.textContent = "Out of stock";
       right.appendChild(oosSpan);
-    } else if (!isAdmin){
+    } else {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "pick";
@@ -1723,285 +1478,14 @@ $("menu").addEventListener("click", e => {
   }
 });
 
-/* Login & Order Gating */
-let pendingOrderIntent = null;
-
-function syncSessionUI(){
-  const isCust = session?.role === "customer";
-  const isAdmin = session?.role === "admin";
-  document.body.classList.toggle("is-admin", isAdmin);
-  $("navMyOrders").classList.toggle("hidden", !isCust);
-  $("navAdmin").classList.toggle("hidden", !isAdmin);
-  $("navLogin").classList.toggle("hidden", !!(isCust || isAdmin));
-  $("navLogout").classList.toggle("hidden", !(isCust || isAdmin));
-
-  const activeCat = document.querySelector("#tabs [aria-selected='true']")?.dataset.cat || "Cakes";
-  showCat(activeCat);
-
-  if (isCust){
-    if (!$("name").value) $("name").value = session.name || "";
-    if (!$("phone").value) $("phone").value = session.phone || "";
-  }
-}
-
-function openLoginModal(promptText){
-  applyLoginMode(false);
-  $("loginPrompt").textContent = promptText;
-  $("loginDlg").showModal();
-  if (!reduce){
-    const card = $("loginCard");
-    card.classList.remove("sweeping");
-    void card.offsetWidth;
-    card.classList.add("sweeping");
-    setTimeout(() => card.classList.remove("sweeping"), 780);
-  }
-}
-
+/* Direct guest ordering (no login required on public storefront) */
 function openOrderFlow(type = "", flavour = ""){
-  if (session?.role === "admin") return;
-  if (session?.role !== "customer"){
-    pendingOrderIntent = {type, flavour};
-    openLoginModal("Please sign in first to start ordering and add items to your cart.");
-    return;
-  }
   refreshOrderMinDate();
   $("orderComplete").classList.add("hidden");
   $("orderBuilderWrap").classList.remove("hidden");
   if (type && MENU[type]) setItemType(type, flavour);
   $("orderDlg").showModal();
 }
-
-$("navLogin").addEventListener("click", () => {
-  pendingOrderIntent = null;
-  openLoginModal("Sign in with your mobile number to order, or switch to owner sign in.");
-});
-$("navMyOrders").addEventListener("click", () => { renderMyOrders(); $("myOrdersDlg").showModal(); });
-$("navAdmin").addEventListener("click", () => { renderAdmin(); $("adminDlg").showModal(); });
-$("navLogout").addEventListener("click", () => {
-  cancelPendingOrder();
-  session = null;
-  cart = [];
-  pendingOrderIntent = null;
-  localStorage.removeItem(STORAGE_KEYS.session);
-  $("orderForm").reset();
-  resetItemBuilder();
-  $("addrWrap").classList.add("hidden");
-  syncSessionUI();
-  go(0);
-});
-
-/* Single unified login with organic wave sweep & remembered customers */
-let customers = loadJson(STORAGE_KEYS.customers, []);
-let loginOwnerMode = false;
-
-function normalizeCustomerKey(raw){
-  const t = raw.trim().toLowerCase();
-  return t.includes("@") ? t : t.replace(/\D/g, "");
-}
-
-function getSessionCustomerKey(){
-  return session?.key || (session ? normalizeCustomerKey(session.email || session.phone || "") : "");
-}
-
-function findCustomer(raw){
-  const key = normalizeCustomerKey(raw);
-  if (!key) return null;
-  return customers.find(c => c.key === key) || null;
-}
-
-function updateCustomerNameField(){
-  if (loginOwnerMode){
-    $("loginNameWrap").classList.add("hidden");
-    $("loginWelcome").classList.add("hidden");
-    return;
-  }
-  const raw = $("loginId").value.trim();
-  const existing = findCustomer(raw);
-  if (existing){
-    $("loginNameWrap").classList.add("hidden");
-    $("loginWelcome").textContent = `Welcome back, ${existing.name}!`;
-    $("loginWelcome").classList.remove("hidden");
-  } else {
-    $("loginNameWrap").classList.remove("hidden");
-    $("loginWelcome").classList.add("hidden");
-  }
-}
-
-function applyLoginMode(ownerMode){
-  loginOwnerMode = ownerMode;
-  $("loginTitle").textContent = ownerMode ? "Owner sign in" : "Sign in";
-  $("loginIdLabel").textContent = ownerMode ? "Owner email" : "Email or mobile number";
-  $("loginId").placeholder = ownerMode ? "admin@crumbstory.in" : "you@example.com or 10-digit mobile";
-  $("loginArtCap").textContent = ownerMode
-    ? "Manage menu items, stock availability, orders and business summary."
-    : "Your sweet · Our home · Baked to order";
-  $("loginSwitchBtn").textContent = ownerMode ? "Customer? Sign in here" : "Owner? Sign in here";
-  $("googleSignInBtn").classList.toggle("hidden", ownerMode);
-  $("loginPassWrap").classList.remove("hidden");
-  $("loginErr").textContent = "";
-  updateCustomerNameField();
-}
-
-function triggerLoginWave(nextOwnerMode){
-  const card = $("loginCard");
-  if (reduce){ applyLoginMode(nextOwnerMode); return; }
-  card.classList.remove("sweeping", "swapping");
-  void card.offsetWidth;
-  card.classList.add("sweeping", "swapping");
-  setTimeout(() => {
-    applyLoginMode(nextOwnerMode);
-    card.classList.remove("swapping");
-  }, 340);
-  setTimeout(() => card.classList.remove("sweeping"), 780);
-}
-
-$("loginSwitchBtn").addEventListener("click", () => {
-  triggerLoginWave(!loginOwnerMode);
-});
-
-$("loginId").addEventListener("input", () => {
-  const val = $("loginId").value.trim().toLowerCase();
-  if (val === ADMIN_DEMO.email && !loginOwnerMode){
-    triggerLoginWave(true);
-    return;
-  }
-  updateCustomerNameField();
-});
-
-$("googleSignInBtn").addEventListener("click", () => {
-  /* Demo Google Sign-In when no OAuth backend/client ID is configured */
-  const demoEmail = "ananya.rao@gmail.com";
-  const demoName = "Ananya Rao";
-  let existing = findCustomer(demoEmail);
-  let created = false;
-  if (!existing){
-    existing = {
-      key: demoEmail,
-      name: demoName,
-      email: demoEmail,
-      phone: "",
-      password: "",
-      provider: "google"
-    };
-    customers.push(existing);
-    created = true;
-    if (!saveJson(STORAGE_KEYS.customers, customers)){
-      customers.pop();
-      $("loginErr").textContent = "Could not save your account (browser storage unavailable).";
-      return;
-    }
-  }
-  const prevSession = session;
-  session = { role: "customer", key: existing.key, name: existing.name, phone: existing.phone || "", email: existing.email, provider: "google" };
-  if (!saveJson(STORAGE_KEYS.session, session)){
-    session = prevSession;
-    if (created){ customers.pop(); saveJson(STORAGE_KEYS.customers, customers); }
-    $("loginErr").textContent = "Could not save sign-in session (browser storage unavailable).";
-    return;
-  }
-  $("name").value = existing.name;
-  if (existing.phone) $("phone").value = existing.phone;
-  const intent = pendingOrderIntent;
-  pendingOrderIntent = null;
-  $("unifiedLoginForm").reset();
-  applyLoginMode(false);
-  $("loginDlg").close();
-  syncSessionUI();
-  if (intent) openOrderFlow(intent.type || "", intent.flavour || "");
-});
-
-$("unifiedLoginForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const id = $("loginId").value.trim();
-  const pass = $("loginPass").value;
-  const isOwnerEmail = id.toLowerCase() === ADMIN_DEMO.email;
-
-  if (loginOwnerMode || isOwnerEmail){
-    if (id.toLowerCase() !== ADMIN_DEMO.email || pass !== ADMIN_DEMO.pass){
-      $("loginErr").textContent = "Invalid owner email or password.";
-      return;
-    }
-    const prevSession = session;
-    session = {role:"admin", email:id.toLowerCase()};
-    if (!saveJson(STORAGE_KEYS.session, session)){
-      session = prevSession;
-      $("loginErr").textContent = "Could not save sign-in session (browser storage unavailable).";
-      return;
-    }
-    $("loginErr").textContent = "";
-    pendingOrderIntent = null;
-    $("unifiedLoginForm").reset();
-    applyLoginMode(false);
-    $("loginDlg").close();
-    syncSessionUI();
-    return;
-  }
-
-  const isEmail = id.includes("@");
-  const validId = isEmail ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id) : /^[0-9+ ]{10,15}$/.test(id);
-  if (!validId){
-    $("loginErr").textContent = "Enter a valid email address or 10 to 15 digit mobile number.";
-    return;
-  }
-  if (!pass || pass.length < 4){
-    $("loginErr").textContent = "Enter a password (at least 4 characters).";
-    return;
-  }
-
-  let account = findCustomer(id);
-  let created = false;
-  if (account){
-    if (account.provider === "google"){
-      $("loginErr").textContent = "This email uses Google sign-in. Click Continue with Google above.";
-      return;
-    }
-    if (account.password !== pass){
-      $("loginErr").textContent = "Incorrect password for this account.";
-      return;
-    }
-  } else {
-    const name = $("loginName").value.trim();
-    if (!name){
-      $("loginErr").textContent = "Enter your name for your first login (we will remember it next time).";
-      $("loginName").focus();
-      return;
-    }
-    account = {
-      key: normalizeCustomerKey(id),
-      name,
-      email: isEmail ? id.toLowerCase() : "",
-      phone: isEmail ? "" : id,
-      password: pass,
-      provider: "local"
-    };
-    customers.push(account);
-    created = true;
-    if (!saveJson(STORAGE_KEYS.customers, customers)){
-      customers.pop();
-      $("loginErr").textContent = "Could not register account (browser storage unavailable).";
-      return;
-    }
-  }
-
-  const prevSession = session;
-  session = { role: "customer", key: account.key, name: account.name, phone: account.phone || "", email: account.email || "", provider: "local" };
-  if (!saveJson(STORAGE_KEYS.session, session)){
-    session = prevSession;
-    if (created){ customers.pop(); saveJson(STORAGE_KEYS.customers, customers); }
-    $("loginErr").textContent = "Could not save sign-in session (browser storage unavailable).";
-    return;
-  }
-  $("loginErr").textContent = "";
-  $("name").value = account.name;
-  if (account.phone) $("phone").value = account.phone;
-  const intent = pendingOrderIntent;
-  pendingOrderIntent = null;
-  $("unifiedLoginForm").reset();
-  applyLoginMode(false);
-  $("loginDlg").close();
-  syncSessionUI();
-  if (intent) openOrderFlow(intent.type || "", intent.flavour || "");
-});
 
 /* Multi-item Order Builder & Cart */
 let cart = [];
@@ -2134,7 +1618,6 @@ $("qtyMinus").addEventListener("click", () => { if (currentQty > 1){ currentQty-
 $("qtyPlus").addEventListener("click", () => { if (currentQty < 20){ currentQty++; $("qtyVal").textContent = String(currentQty); updateReceipt(); } });
 
 $("addItemBtn").addEventListener("click", () => {
-  if (session?.role !== "customer"){ openOrderFlow(); return; }
   const {ok, first} = validateItemBuilder();
   if (!ok){
     $("status").textContent = "Complete the item fields before adding it.";
@@ -2303,7 +1786,6 @@ function showWhatsappFallback(statusEl, msg, waUrl, linkText){
 
 $("orderForm").addEventListener("submit", e => {
   e.preventDefault();
-  if (session?.role !== "customer"){ openOrderFlow(); return; }
   const f = e.target, v = k => (f.elements[k]?.value || "").trim();
   const radio = n => document.querySelector(`input[name="${n}"]:checked`)?.value || "";
   const mode = radio("mode");
@@ -2346,7 +1828,6 @@ $("orderForm").addEventListener("submit", e => {
   const attemptId = ++orderAttemptSeq;
   const snapshot = {
     items: getFinalItems(),
-    customerKey: getSessionCustomerKey(),
     name: v("name"),
     phoneRaw: v("phone"),
     phoneWa: normalizeWaPhone(v("phone")),
@@ -2366,7 +1847,7 @@ $("orderForm").addEventListener("submit", e => {
 
   pendingOrderTimer = setTimeout(async () => {
     pendingOrderTimer = null;
-    if (attemptId !== orderAttemptSeq || !$("orderDlg").open || session?.role !== "customer"){
+    if (attemptId !== orderAttemptSeq || !$("orderDlg").open){
       submitBtn.disabled = false;
       updateReceipt();
       return;
@@ -2387,7 +1868,7 @@ $("orderForm").addEventListener("submit", e => {
     ].filter(l => l !== null).join("\n");
 
     const payload = {
-      orderId, createdAt: new Date().toISOString(), customerKey: snapshot.customerKey,
+      orderId, createdAt: new Date().toISOString(),
       name: snapshot.name, phone: snapshot.phoneWa,
       date: snapshot.date, mode: snapshot.mode, address: snapshot.address,
       items: snapshot.items, total, advance: adv,
@@ -2429,7 +1910,6 @@ $("orderForm").addEventListener("submit", e => {
     /* Clear active cart, draft, and form only after persistence succeeds */
     cart = [];
     $("orderForm").reset();
-    if (session?.role === "customer"){ $("name").value = session.name || ""; $("phone").value = session.phone || ""; }
     resetItemBuilder();
     $("addrWrap").classList.add("hidden");
     ["payUpiWrap","payCardWrap","payBankWrap"].forEach(id => $(id).classList.add("hidden"));
@@ -2456,7 +1936,6 @@ $("ocNewBtn").addEventListener("click", () => {
   cancelPendingOrder();
   cart = [];
   $("orderForm").reset();
-  if (session?.role === "customer"){ $("name").value = session.name || ""; $("phone").value = session.phone || ""; }
   resetItemBuilder();
   $("addrWrap").classList.add("hidden");
   ["payUpiWrap","payCardWrap","payBankWrap"].forEach(id => $(id).classList.add("hidden"));
@@ -2465,291 +1944,17 @@ $("ocNewBtn").addEventListener("click", () => {
   $("orderBuilderWrap").classList.remove("hidden");
 });
 
-/* Orders Cards & Admin Dashboard */
-function createOrderCard(ord, isAdmin = false){
-  const card = document.createElement("article");
-  card.className = "order-card";
-  const top = document.createElement("div"); top.className = "order-card-top";
-  const h3 = document.createElement("h3"); h3.textContent = `${ord.orderId} · ${ord.name}`;
-  const st = document.createElement("strong");
-  st.style.color = ord.status === "Cancelled" ? "var(--muted)" : "var(--berry)";
-  st.textContent = ord.status;
-  top.append(h3, st);
-
-  const meta = document.createElement("div"); meta.className = "order-card-meta";
-  [
-    `Placed: ${(ord.createdAt || "").slice(0,10)}`,
-    `Needed: ${ord.date}`,
-    `Phone: ${ord.phone}`,
-    ord.mode === "Delivery" ? `Delivery: ${ord.address}` : "Pickup",
-    ord.paymentMethod ? `Payment: ${ord.paymentMethod} (${ord.paymentRef || "demo"})` : null
-  ].filter(Boolean).forEach(t => {
-    const s = document.createElement("span"); s.textContent = t; meta.appendChild(s);
-  });
-
-  const ul = document.createElement("ul"); ul.className = "order-card-items";
-  ord.items.forEach(it => {
-    const li = document.createElement("li");
-    li.textContent = `${it.qty} × ${it.flavour} (${formatItemSummary(it)}) · ${rupee(it.unitPrice * it.qty)}`;
-    ul.appendChild(li);
-  });
-
-  const foot = document.createElement("div"); foot.className = "order-card-foot";
-  const totals = document.createElement("span");
-  const totalStrong = document.createElement("strong"); totalStrong.textContent = rupee(ord.total);
-  const advStrong = document.createElement("strong"); advStrong.textContent = rupee(ord.advance);
-  totals.append("Total: ", totalStrong, " · 50% advance: ", advStrong);
-  foot.appendChild(totals);
-
-  if (isAdmin){
-    const sel = document.createElement("select");
-    sel.setAttribute("aria-label", `Order status for ${ord.orderId}`);
-    ["Pending","Confirmed","Completed","Cancelled"].forEach(v => { const o = new Option(v, v); if (ord.status === v) o.selected = true; sel.add(o); });
-    sel.addEventListener("change", async () => {
-      const prevStatus = ord.status;
-      const nextStatus = sel.value;
-      const res = await transactOrders(list => {
-        const target = list.find(o => o.orderId === ord.orderId);
-        if (!target) return false;
-        target.status = nextStatus;
-      });
-      if (!res.ok){
-        sel.value = prevStatus;
-        $("adminOrdersErr").textContent = "Could not save order status change (browser storage unavailable).";
-        return;
-      }
-      $("adminOrdersErr").textContent = "";
-      ord.status = nextStatus;
-      st.textContent = ord.status; st.style.color = ord.status === "Cancelled" ? "var(--muted)" : "var(--berry)";
-      renderSummary();
-    });
-    foot.appendChild(sel);
-  }
-  card.append(top, meta, ul, foot);
-  return card;
-}
-
-function renderMyOrders(){
-  if (session?.role !== "customer") return;
-  const custKey = getSessionCustomerKey();
-  const custPhone = session.phone ? normalizeWaPhone(session.phone) : "";
-  const idLabel = session.email || session.phone || custKey;
-  $("myOrdersSub").textContent = idLabel ? `Showing orders for ${session.name} (${idLabel}).` : `Showing orders for ${session.name}.`;
-  const mine = orders.filter(o => o.customerKey ? o.customerKey === custKey : (custPhone && normalizeWaPhone(o.phone) === custPhone));
-  const wrap = $("myOrdersList"); wrap.replaceChildren();
-  if (!mine.length){ const p = document.createElement("p"); p.className = "hint"; p.textContent = "No orders placed with this account yet."; wrap.appendChild(p); return; }
-  mine.forEach(o => wrap.appendChild(createOrderCard(o, false)));
-}
-
-const adminTabs = [...document.querySelectorAll("#adminTabs [role=tab]")];
-adminTabs.forEach(b => b.addEventListener("click", () => {
-  adminTabs.forEach(t => t.setAttribute("aria-selected", t === b));
-  document.querySelectorAll(".admin-pane").forEach(p => p.classList.toggle("active", p.id === b.dataset.pane));
-  if (b.dataset.pane === "pane-summary") renderSummary();
-}));
-
-let editingMenuKey = null;
-function syncStorefrontMenu(cat){
-  if (!saveJson(STORAGE_KEYS.menu, MENU)) return false;
-  lastRenderedCat = null;
-  renderAdminMenu();
-  showCat(document.querySelector("#tabs [aria-selected='true']")?.dataset.cat || "Cakes");
-  if ($("itemType").value === cat) setItemType(cat);
-  return true;
-}
-
-function renderAdminOrders(){
-  $("adminOrdersErr").textContent = "";
-  const wrap = $("adminOrdersList"); wrap.replaceChildren();
-  if (!orders.length){ const p = document.createElement("p"); p.className = "hint"; p.textContent = "No orders received yet."; wrap.appendChild(p); return; }
-  orders.forEach(o => wrap.appendChild(createOrderCard(o, true)));
-}
-
-function renderAdminMenu(){
-  const wrap = $("adminMenuStock"); wrap.replaceChildren();
-  Object.keys(MENU).forEach(cat => {
-    const sec = document.createElement("div"); sec.className = "stock-cat";
-    const h3 = document.createElement("h3"); h3.textContent = cat;
-    const list = document.createElement("div"); list.className = "stock-list";
-    const catId = cat.toLowerCase().replace(/[^a-z0-9]+/g, "");
-
-    MENU[cat].forEach((it, idx) => {
-      const oos = it.inStock === false, key = `${cat}:${idx}`;
-      const row = document.createElement("div"); row.className = `stock-row${oos ? " oos" : ""}`;
-
-      if (editingMenuKey === key){
-        const form = document.createElement("form"); form.className = "stock-edit-form"; form.noValidate = true;
-        const grid = document.createElement("div"); grid.className = "row";
-
-        const idName = `edit-${catId}-${idx}-name`;
-        const f1 = document.createElement("div"); f1.className = "f";
-        const l1 = document.createElement("label"); l1.htmlFor = idName; l1.textContent = "Item name";
-        const i1 = document.createElement("input"); i1.id = idName; i1.type = "text"; i1.value = it.n; f1.append(l1, i1);
-
-        const idPrice = `edit-${catId}-${idx}-price`;
-        const f2 = document.createElement("div"); f2.className = "f";
-        const l2 = document.createElement("label"); l2.htmlFor = idPrice; l2.textContent = "Price (₹)";
-        const i2 = document.createElement("input"); i2.id = idPrice; i2.type = "number"; i2.min = "1"; i2.value = String(it.p); f2.append(l2, i2);
-
-        const idPricing = `edit-${catId}-${idx}-pricing`;
-        const f3 = document.createElement("div"); f3.className = "f";
-        const l3 = document.createElement("label"); l3.htmlFor = idPricing; l3.textContent = "Pricing";
-        const s3 = document.createElement("select"); s3.id = idPricing; s3.add(new Option("Fixed price","fixed")); s3.add(new Option("Per kg","kg")); s3.value = it.kg ? "kg" : "fixed"; f3.append(l3, s3);
-
-        const idNote = `edit-${catId}-${idx}-note`;
-        const f4 = document.createElement("div"); f4.className = "f";
-        const l4 = document.createElement("label"); l4.htmlFor = idNote; l4.textContent = "Note";
-        const i4 = document.createElement("input"); i4.id = idNote; i4.type = "text"; i4.value = it.note || ""; i4.placeholder = "e.g. 250 g"; f4.append(l4, i4);
-
-        const btns = document.createElement("div"); btns.className = "stock-edit-btns";
-        const sv = document.createElement("button"); sv.type = "submit"; sv.className = "btn berry sm"; sv.textContent = "Save";
-        const cn = document.createElement("button"); cn.type = "button"; cn.className = "text-btn dark"; cn.textContent = "Cancel";
-        cn.addEventListener("click", () => { editingMenuKey = null; renderAdminMenu(); });
-        btns.append(sv, cn);
-
-        const err = document.createElement("p"); err.className = "err";
-        grid.append(f1, f2, f3, f4, btns); form.append(grid, err);
-        form.addEventListener("submit", e => {
-          e.preventDefault();
-          const nn = i1.value.trim(), np = parseInt(i2.value, 10);
-          if (!nn || !np || np < 1){ err.textContent = "Enter an item name and valid price."; return; }
-          if (MENU[cat].some((o, j) => j !== idx && o.n.toLowerCase() === nn.toLowerCase())){ err.textContent = "Duplicate item name in category."; return; }
-          const prev = { n: it.n, p: it.p, kg: it.kg, note: it.note };
-          it.n = nn; it.p = np; it.kg = s3.value === "kg"; it.note = i4.value.trim();
-          const saved = syncStorefrontMenu(cat);
-          if (!saved){
-            Object.assign(it, prev);
-            err.textContent = "Could not save menu changes (browser storage unavailable).";
-            return;
-          }
-          editingMenuKey = null;
-          renderAdminMenu();
-        });
-        row.appendChild(form); list.appendChild(row); return;
-      }
-
-      const info = document.createElement("div");
-      const ns = document.createElement("strong"); ns.className = "stock-name"; ns.textContent = `${it.n} · ${rupee(it.p)}${it.kg ? " / kg" : ""}`;
-      info.appendChild(ns);
-      if (it.note){ const nt = document.createElement("span"); nt.className = "hint"; nt.textContent = ` (${it.note})`; info.appendChild(nt); }
-
-      const actions = document.createElement("div"); actions.className = "stock-actions";
-      const eb = document.createElement("button"); eb.type = "button"; eb.className = "text-btn dark"; eb.textContent = "Edit";
-      eb.addEventListener("click", () => { editingMenuKey = key; renderAdminMenu(); });
-      const tb = document.createElement("button"); tb.type = "button"; tb.className = "text-btn dark"; tb.textContent = oos ? "Mark in stock" : "Mark out of stock";
-      tb.addEventListener("click", () => {
-        const prev = it.inStock;
-        it.inStock = oos;
-        if (!syncStorefrontMenu(cat)){
-          it.inStock = prev;
-          $("addMenuErr").textContent = "Could not save stock update (browser storage unavailable).";
-        } else { $("addMenuErr").textContent = ""; }
-      });
-      const rb = document.createElement("button"); rb.type = "button"; rb.className = "text-btn"; rb.textContent = "Remove";
-      rb.addEventListener("click", () => {
-        const removed = MENU[cat].splice(idx, 1)[0];
-        if (!syncStorefrontMenu(cat)){
-          MENU[cat].splice(idx, 0, removed);
-          $("addMenuErr").textContent = "Could not save item removal (browser storage unavailable).";
-          return;
-        }
-        $("addMenuErr").textContent = "";
-        if (editingMenuKey === key) editingMenuKey = null;
-      });
-
-      actions.append(eb, tb, rb); row.append(info, actions); list.appendChild(row);
-    });
-    sec.append(h3, list); wrap.appendChild(sec);
-  });
-}
-
-$("addMenuItemForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const cat = $("newCat").value, name = $("newName").value.trim(), price = parseInt($("newPrice").value, 10), mode = $("newNote").value;
-  if (!name || !price || price < 1){ $("addMenuErr").textContent = "Enter an item name and valid price."; return; }
-  if (MENU[cat].some(i => i.n.toLowerCase() === name.toLowerCase())){ $("addMenuErr").textContent = "Item already exists in this category."; return; }
-  const entry = {
-    n: name, p: price, kg: mode === "kg",
-    note: mode === "fixed" || mode === "kg" ? "" : mode,
-    inStock: true,
-    img: getProductImg(cat, { n: name })
-  };
-  MENU[cat].push(entry);
-  if (!syncStorefrontMenu(cat)){
-    MENU[cat].pop();
-    $("addMenuErr").textContent = "Could not save new menu item (browser storage unavailable).";
-    return;
-  }
-  $("addMenuErr").textContent = "";
-  $("addMenuItemForm").reset();
-});
-
-$("sumDay").value = todayIso; $("sumMonth").value = thisMonthIso; $("sumYear").value = String(thisYear);
-function syncSummaryPickers(){
-  const p = $("sumPeriod").value;
-  $("sumDayWrap").style.display = p === "day" ? "" : "none";
-  $("sumMonthWrap").style.display = p === "month" ? "" : "none";
-  $("sumYearWrap").style.display = p === "year" ? "" : "none";
-  renderSummary();
-}
-["sumPeriod","sumDay","sumMonth","sumYear"].forEach(id => $(id).addEventListener("change", syncSummaryPickers));
-
-function renderBars(el, entries, maxVal, fillClass = ""){
-  el.replaceChildren();
-  if (!entries.length){ const p = document.createElement("p"); p.className = "hint"; p.textContent = "No orders in this period."; el.appendChild(p); return; }
-  entries.forEach(([label, val, text]) => {
-    const item = document.createElement("div"); item.className = "bar-item";
-    const row = document.createElement("div"); row.className = "top-row";
-    const l = document.createElement("span"); l.textContent = label;
-    const r = document.createElement("span"); r.textContent = text;
-    row.append(l, r);
-    const track = document.createElement("div"); track.className = "bar-track";
-    const fill = document.createElement("div"); fill.className = `bar-fill ${fillClass}`;
-    fill.style.width = `${Math.max(4, Math.round((val / (maxVal || 1)) * 100))}%`;
-    track.appendChild(fill); item.append(row, track); el.appendChild(item);
-  });
-}
-
-function renderSummary(){
-  const period = $("sumPeriod").value;
-  const key = period === "day" ? $("sumDay").value : period === "month" ? $("sumMonth").value : $("sumYear").value;
-  const filtered = orders.filter(o => o.status !== "Cancelled" && (o.createdAt || "").startsWith(key));
-  const revenue = filtered.reduce((s, o) => s + o.total, 0);
-  const advance = filtered.reduce((s, o) => s + o.advance, 0);
-  const completed = filtered.filter(o => o.status === "Completed").length;
-
-  $("kpiOrders").textContent = String(filtered.length);
-  $("kpiRevenue").textContent = rupee(revenue);
-  $("kpiAdvance").textContent = rupee(advance);
-  $("kpiCompleted").textContent = String(completed);
-
-  const byCat = {}, byItem = {};
-  filtered.forEach(o => o.items.forEach(it => {
-    byCat[it.type] = (byCat[it.type] || 0) + it.unitPrice * it.qty;
-    byItem[it.flavour] = (byItem[it.flavour] || 0) + it.qty;
-  }));
-  const cats = Object.entries(byCat).sort((a,b) => b[1]-a[1]);
-  renderBars($("catBreakdown"), cats.map(([k,v]) => [k, v, rupee(v)]), cats[0]?.[1] || 1);
-  const tops = Object.entries(byItem).sort((a,b) => b[1]-a[1]).slice(0,5);
-  renderBars($("topItemsBreakdown"), tops.map(([k,v]) => [k, v, `${v} sold`]), tops[0]?.[1] || 1, "brown");
-}
-
-function renderAdmin(){ renderAdminOrders(); renderAdminMenu(); renderSummary(); }
-
 addEventListener("storage", e => {
   if (e.key === STORAGE_KEYS.orders){
     orders = loadJson(STORAGE_KEYS.orders, orders);
-    if ($("myOrdersDlg").open) renderMyOrders();
-    if ($("adminDlg").open){ renderAdminOrders(); renderSummary(); }
   } else if (e.key === STORAGE_KEYS.menu){
     MENU = loadJson(STORAGE_KEYS.menu, MENU);
     lastRenderedCat = null;
     showCat(document.querySelector("#tabs [aria-selected='true']")?.dataset.cat || "Cakes");
-    if ($("adminDlg").open) renderAdminMenu();
   }
 });
 
-syncSessionUI();
+showCat("Cakes");
 go(0);
 </script>
 </body>
