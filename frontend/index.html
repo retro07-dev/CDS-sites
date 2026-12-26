@@ -858,55 +858,83 @@ function isSupabaseConfigured(){
   return /^https:\/\/.+/.test((SITE_CONFIG.supabaseUrl || "").trim()) && Boolean((SITE_CONFIG.supabaseAnonKey || "").trim());
 }
 
+async function checkStoredOrder(base, headers, orderId){
+  try {
+    const res = await fetch(
+      `${base}/rest/v1/orders?order_id=eq.${encodeURIComponent(orderId)}&select=order_id,status,total_amount,advance_amount,created_at`,
+      { method: "GET", headers }
+    );
+    if (!res.ok) return null;
+    const rows = await res.json().catch(() => null);
+    return Array.isArray(rows) && rows[0] ? rows[0] : null;
+  } catch {
+    return null;
+  }
+}
+
 async function persistOrderToSupabase(payload){
   const base = SITE_CONFIG.supabaseUrl.trim().replace(/\/+$/, "");
   const key = SITE_CONFIG.supabaseAnonKey.trim();
   const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
-  try {
-    const orderRes = await fetch(`${base}/rest/v1/orders`, {
-      method: "POST",
-      headers: { ...headers, Prefer: "return=minimal" },
-      body: JSON.stringify({
-        order_id: payload.orderId,
-        customer_name: payload.name,
-        customer_phone: payload.phone,
-        date_needed: payload.date,
-        fulfillment_mode: payload.mode,
-        delivery_address: payload.address,
-        total_amount: payload.total,
-        advance_amount: payload.advance,
-        status: payload.status,
-        created_at: payload.createdAt
-      })
-    });
-    if (!orderRes.ok) return { ok: false };
+  const orderBody = {
+    order_id: payload.orderId,
+    customer_name: payload.name,
+    customer_phone: payload.phone,
+    date_needed: payload.date,
+    fulfillment_mode: payload.mode,
+    delivery_address: payload.address,
+    total_amount: payload.total,
+    advance_amount: payload.advance,
+    status: payload.status,
+    created_at: payload.createdAt
+  };
+  const itemRows = payload.items.map(it => ({
+    order_id: payload.orderId,
+    item_type: it.type,
+    flavour: it.flavour,
+    weight_kg: it.isCake && it.weight ? Number(it.weight) : null,
+    pack_size: it.type === "Cookies" && it.packSize ? `${it.packSize} g` : null,
+    diet: it.diet || null,
+    cake_message: it.msg || "",
+    special_notes: it.notes || "",
+    quantity: it.qty,
+    unit_price: it.unitPrice
+  }));
 
-    const itemRows = payload.items.map(it => ({
-      order_id: payload.orderId,
-      item_type: it.type,
-      flavour: it.flavour,
-      weight_kg: it.isCake && it.weight ? Number(it.weight) : null,
-      diet: it.diet || null,
-      cake_message: it.msg || "",
-      special_notes: it.notes || "",
-      quantity: it.qty,
-      unit_price: it.unitPrice
-    }));
-    const itemsRes = await fetch(`${base}/rest/v1/order_items`, {
-      method: "POST",
-      headers: { ...headers, Prefer: "return=minimal" },
-      body: JSON.stringify(itemRows)
-    });
-    if (!itemsRes.ok){
-      await fetch(`${base}/rest/v1/orders?order_id=eq.${encodeURIComponent(payload.orderId)}`, {
-        method: "DELETE",
-        headers
-      }).catch(() => {});
-      return { ok: false };
+  const reconcileIfStored = async () => {
+    const stored = await checkStoredOrder(base, headers, payload.orderId);
+    if (stored && Number(stored.total_amount) === Number(payload.total)){
+      return { ok: true, remote: true, reconciled: true, storedOrder: stored };
     }
-    return { ok: true, remote: true };
-  } catch {
+    return null;
+  };
+
+  try {
+    const rpcRes = await fetch(`${base}/rest/v1/rpc/create_order_with_items`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ p_order: orderBody, p_items: itemRows })
+    });
+    if (rpcRes.ok){
+      const result = await rpcRes.json().catch(() => null);
+      if (result && (result.order_id || (Array.isArray(result) && result[0]?.order_id))){
+        return { ok: true, remote: true, storedOrder: Array.isArray(result) ? result[0] : result };
+      }
+      const rec = await reconcileIfStored();
+      return rec || { ok: false, uncertain: true };
+    }
+
+    const errBody = await rpcRes.json().catch(() => ({}));
+    const isDuplicate = rpcRes.status === 409 || errBody?.code === "23505" || /duplicate key/i.test(errBody?.message || "");
+    if (isDuplicate || rpcRes.status >= 500){
+      const rec = await reconcileIfStored();
+      if (rec) return rec;
+      return { ok: false, duplicate: isDuplicate };
+    }
     return { ok: false };
+  } catch {
+    const rec = await reconcileIfStored();
+    return rec || { ok: false, uncertain: true };
   }
 }
 
@@ -1550,6 +1578,7 @@ let cart = [];
 let currentQty = 1;
 let orderAttemptSeq = 0;
 let pendingOrderTimer = null;
+let activeSubmission = null;
 
 function cancelPendingOrder(){
   orderAttemptSeq++;
@@ -1687,7 +1716,7 @@ $("addItemBtn").addEventListener("click", () => {
   resetItemBuilder();
 });
 
-$("clearCartBtn").addEventListener("click", () => { cart = []; $("status").textContent = "Order cleared."; updateReceipt(); });
+$("clearCartBtn").addEventListener("click", () => { activeSubmission = null; cart = []; $("status").textContent = "Order cleared."; updateReceipt(); });
 $("rcItems").addEventListener("click", e => {
   const btn = e.target.closest("[data-idx]");
   if (!btn) return;
@@ -1899,6 +1928,18 @@ $("orderForm").addEventListener("submit", e => {
     return;
   }
 
+  /* Reuse the same orderId / payRef / createdAt across retries of the same submission */
+  const fingerprint = JSON.stringify(snapshot);
+  if (!activeSubmission || activeSubmission.fingerprint !== fingerprint){
+    activeSubmission = {
+      fingerprint,
+      orderId: `CS-${Math.floor(1000 + Math.random() * 9000)}`,
+      payRef: `PAY-${Math.floor(100000 + Math.random() * 900000)}`,
+      createdAt: new Date().toISOString()
+    };
+  }
+  const submissionMeta = { ...activeSubmission };
+
   const submitBtn = $("orderSubmitBtn");
   submitBtn.disabled = true;
   submitBtn.textContent = "Processing sample payment...";
@@ -1911,8 +1952,7 @@ $("orderForm").addEventListener("submit", e => {
       return;
     }
 
-    const orderId = `CS-${Math.floor(1000 + Math.random() * 9000)}`;
-    const payRef = `PAY-${Math.floor(100000 + Math.random() * 900000)}`;
+    const { orderId, payRef, createdAt } = submissionMeta;
     let total = 0;
     snapshot.items.forEach(it => { total += it.unitPrice * it.qty; });
     const adv = Math.round(total / 2);
@@ -1926,7 +1966,7 @@ $("orderForm").addEventListener("submit", e => {
     ].filter(l => l !== null).join("\n");
 
     const payload = {
-      orderId, createdAt: new Date().toISOString(),
+      orderId, createdAt,
       name: snapshot.name, phone: snapshot.phoneWa,
       date: snapshot.date, mode: snapshot.mode, address: snapshot.address,
       items: snapshot.items, total, advance: adv,
@@ -1936,17 +1976,24 @@ $("orderForm").addEventListener("submit", e => {
 
     const res = isSupabaseConfigured()
       ? await persistOrderToSupabase(payload)
-      : await transactOrders(list => { list.unshift(payload); });
+      : await transactOrders(list => {
+          if (list.some(o => o.orderId === payload.orderId)) return true;
+          list.unshift(payload);
+        });
     if (!res.ok){
       submitBtn.disabled = false;
       updateReceipt();
       $("status").textContent = isSupabaseConfigured()
-        ? "Could not submit your order to the server. Your order details are preserved for retry."
+        ? (res.duplicate
+          ? `Order ${orderId} may already be recorded. Please verify before retrying or contact the bakery.`
+          : "Could not confirm your order was saved. Your order details and ID are preserved for retry.")
         : "Could not save your order (browser storage unavailable). Your order details are preserved for retry.";
       return;
     }
 
-    $("ocId").textContent = orderId;
+    const confirmedId = res.storedOrder?.order_id || orderId;
+    activeSubmission = null;
+    $("ocId").textContent = confirmedId;
     $("ocMeta").replaceChildren();
     [
       ["Name", snapshot.name],
@@ -1996,6 +2043,7 @@ $("orderForm").addEventListener("submit", e => {
 
 $("ocNewBtn").addEventListener("click", () => {
   cancelPendingOrder();
+  activeSubmission = null;
   cart = [];
   $("orderForm").reset();
   resetItemBuilder();

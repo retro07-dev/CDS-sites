@@ -355,6 +355,40 @@ async function apiFetch(path, options = {}){
   return res;
 }
 
+async function fetchAllOrdersByCursor(reqSeq, reqToken, pageSize = 1000){
+  const rows = [];
+  const seenIds = new Set();
+  const qv = s => encodeURIComponent(`"${String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`);
+  let cursor = null;
+
+  while (true){
+    let path = `/rest/v1/orders?select=*,order_items(*)&order=created_at.desc,order_id.desc&limit=${pageSize}`;
+    if (cursor){
+      const ts = qv(cursor.created_at);
+      const id = qv(cursor.order_id);
+      path += `&or=(created_at.lt.${ts},and(created_at.eq.${ts},order_id.lt.${id}))`;
+    }
+    const res = await apiFetch(path, { reqSeq, reqToken });
+    if (!res.ok) throw new Error("fetch_failed");
+    const batch = await res.json();
+    if (!Array.isArray(batch)) throw new Error("invalid_response");
+
+    let added = 0;
+    for (const row of batch){
+      const key = String(row.order_id);
+      if (seenIds.has(key)) continue;
+      seenIds.add(key);
+      rows.push(row);
+      added++;
+    }
+    if (batch.length < pageSize || added === 0) break;
+    const last = batch[batch.length - 1];
+    if (!last?.created_at || !last?.order_id) break;
+    cursor = { created_at: last.created_at, order_id: last.order_id };
+  }
+  return rows;
+}
+
 async function fetchAllRows(basePath, reqSeq, reqToken, pageSize = 1000){
   const rows = [];
   let offset = 0;
@@ -418,6 +452,8 @@ function lockToLogin(message = ""){
   sessionSeq++;
   authSession = null;
   clearDashboardDom("");
+  const addBtn = $("addMenuSubmitBtn");
+  if (addBtn) addBtn.disabled = false;
   $("adminApp").classList.add("hidden");
   $("adminAuthView").classList.remove("hidden");
   $("adminLoginForm").reset();
@@ -527,7 +563,7 @@ async function loadDashboardData(reqSeq = authSession?.seq, reqToken = authSessi
   setKpisText("...", "...", "...", "...");
   try {
     const [allOrders, allMenu] = await Promise.all([
-      fetchAllRows("/rest/v1/orders?select=*,order_items(*)&order=created_at.desc,order_id.desc", reqSeq, reqToken),
+      fetchAllOrdersByCursor(reqSeq, reqToken),
       fetchAllRows("/rest/v1/menu_items?select=*&order=category.asc,name.asc,id.asc", reqSeq, reqToken)
     ]);
     if (!isCurrentSession(reqSeq, reqToken)) return;
@@ -549,6 +585,7 @@ async function loadDashboardData(reqSeq = authSession?.seq, reqToken = authSessi
 function formatItemLine(it){
   const parts = [];
   if (it.weight_kg) parts.push(`${it.weight_kg} kg`);
+  else if (it.pack_size) parts.push(it.pack_size);
   if (it.diet) parts.push(it.diet);
   if (it.cake_message) parts.push(`Msg: "${it.cake_message}"`);
   if (it.special_notes) parts.push(`Note: ${it.special_notes}`);
