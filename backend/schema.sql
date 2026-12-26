@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   item_type TEXT NOT NULL,
   flavour TEXT NOT NULL,
   weight_kg NUMERIC,
-  diet TEXT NOT NULL CHECK (diet IN ('Egg', 'Eggless')),
+  diet TEXT CHECK (diet IS NULL OR diet IN ('Egg', 'Eggless')),
   cake_message TEXT DEFAULT '',
   special_notes TEXT DEFAULT '',
   quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 20),

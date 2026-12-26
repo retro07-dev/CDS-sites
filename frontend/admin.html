@@ -241,7 +241,7 @@ input:focus,select:focus{outline:none;border-color:var(--berry)}
           <div class="f"><label for="newName">Item name</label><input id="newName" type="text" placeholder="e.g. Pineapple cake"></div>
           <div class="f"><label for="newPrice">Price (₹)</label><input id="newPrice" type="number" step="0.01" min="0.01" placeholder="600"></div>
           <div class="f"><label for="newNote">Pricing / note</label><select id="newNote"><option value="fixed">Fixed price</option><option value="kg">Per kg</option><option value="250 g / 500 g">250 g / 500 g pack</option><option value="Box of 6">Box of 6</option></select></div>
-          <button class="btn berry sm" type="submit">Add item</button>
+          <button class="btn berry sm" type="submit" id="addMenuSubmitBtn">Add item</button>
         </div>
         <p class="err" id="addMenuErr" role="alert"></p>
       </form>
@@ -255,6 +255,7 @@ input:focus,select:focus{outline:none;border-color:var(--berry)}
         <div class="f" id="sumMonthWrap"><label for="sumMonth">Choose month</label><input id="sumMonth" type="month"></div>
         <div class="f" id="sumYearWrap" style="display:none"><label for="sumYear">Choose year</label><input id="sumYear" type="number" min="2021" max="2035"></div>
       </div>
+      <p class="err" id="sumErr" role="alert"></p>
       <div class="kpi-grid">
         <div class="kpi"><span>Total orders</span><strong id="kpiOrders">0</strong></div>
         <div class="kpi"><span>Gross revenue</span><strong class="accent" id="kpiRevenue">₹0</strong></div>
@@ -279,12 +280,39 @@ const ADMIN_AUTH_CONFIG = {
 const $ = id => document.getElementById(id);
 const rupee = n => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const CATEGORIES = ["Cakes", "Cookies", "Brownies", "Chocolates"];
+const REPORTING_TIMEZONE = "Asia/Kolkata";
+const REPORTING_DATE_FMT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: REPORTING_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit"
+});
+
+function formatDateInReportingTz(dateObj){
+  if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return "";
+  const parts = REPORTING_DATE_FMT.formatToParts(dateObj);
+  const y = parts.find(p => p.type === "year")?.value;
+  const m = parts.find(p => p.type === "month")?.value;
+  const d = parts.find(p => p.type === "day")?.value;
+  return (y && m && d) ? `${y}-${m}-${d}` : "";
+}
 
 /* In-memory session only (no spoofable localStorage admin flag). */
+let sessionSeq = 0;
 let authSession = null;
+let dataLoaded = false;
 let orders = [];
 let menuItems = [];
 let editingItemId = null;
+const editDrafts = new Map();
+
+function isCurrentSession(expectedSeq, expectedToken){
+  return Boolean(
+    authSession &&
+    authSession.seq === expectedSeq &&
+    authSession.accessToken === expectedToken
+  );
+}
 
 function isConfigured(){
   return /^https:\/\/.+/.test(ADMIN_AUTH_CONFIG.supabaseUrl.trim()) && Boolean(ADMIN_AUTH_CONFIG.supabaseAnonKey.trim());
@@ -304,33 +332,92 @@ function authHeaders(token = authSession?.accessToken, extra = {}){
 }
 
 async function apiFetch(path, options = {}){
+  const reqSeq = options.reqSeq ?? authSession?.seq;
+  const reqToken = options.reqToken ?? authSession?.accessToken;
+  const fetchOpts = { ...options };
+  delete fetchOpts.reqSeq;
+  delete fetchOpts.reqToken;
+  delete fetchOpts.token;
   const res = await fetch(`${apiBase()}${path}`, {
-    ...options,
-    headers: authHeaders(options.token, options.headers)
+    ...fetchOpts,
+    headers: authHeaders(reqToken, options.headers)
   });
   if (res.status === 401 || res.status === 403){
-    lockToLogin("Session expired or unauthorized. Please sign in again.");
-    throw new Error("unauthorized");
+    if (isCurrentSession(reqSeq, reqToken)){
+      lockToLogin("Session expired or unauthorized. Please sign in again.");
+      throw new Error("unauthorized");
+    }
+    throw new Error("stale_session");
+  }
+  if (!isCurrentSession(reqSeq, reqToken)){
+    throw new Error("stale_session");
   }
   return res;
 }
 
-function clearDashboardDom(){
+async function fetchAllRows(basePath, reqSeq, reqToken, pageSize = 1000){
+  const rows = [];
+  let offset = 0;
+  while (true){
+    const end = offset + pageSize - 1;
+    const res = await apiFetch(basePath, {
+      reqSeq,
+      reqToken,
+      headers: {
+        Range: `${offset}-${end}`,
+        "Range-Unit": "items"
+      }
+    });
+    if (!res.ok) throw new Error("fetch_failed");
+    const batch = await res.json();
+    if (!Array.isArray(batch)) throw new Error("invalid_response");
+    rows.push(...batch);
+    const contentRange = res.headers.get("Content-Range") || "";
+    const totalMatch = contentRange.match(/\/(\d+)$/);
+    const totalCount = totalMatch ? Number(totalMatch[1]) : null;
+    if (batch.length < pageSize || (totalCount !== null && rows.length >= totalCount)){
+      break;
+    }
+    offset += batch.length;
+  }
+  return rows;
+}
+
+function setKpisText(ordersTxt, revTxt, advTxt, compTxt){
+  $("kpiOrders").textContent = ordersTxt;
+  $("kpiRevenue").textContent = revTxt;
+  $("kpiAdvance").textContent = advTxt;
+  $("kpiCompleted").textContent = compTxt;
+}
+
+function clearDashboardDom(stateText = "Unavailable until loaded"){
+  dataLoaded = false;
   orders = [];
   menuItems = [];
   editingItemId = null;
+  editDrafts.clear();
+  setKpisText("--", "--", "--", "--");
   $("adminOrdersList").replaceChildren();
   $("adminMenuStock").replaceChildren();
   $("catBreakdown").replaceChildren();
   $("topItemsBreakdown").replaceChildren();
+  const makeMsg = txt => { const p = document.createElement("p"); p.className = "hint"; p.textContent = txt; return p; };
+  if (stateText){
+    $("adminOrdersList").appendChild(makeMsg(stateText));
+    $("adminMenuStock").appendChild(makeMsg(stateText));
+    $("catBreakdown").appendChild(makeMsg(stateText));
+    $("topItemsBreakdown").appendChild(makeMsg(stateText));
+  }
   $("adminOrdersErr").textContent = "";
   $("addMenuErr").textContent = "";
+  $("sumErr").textContent = "";
   $("adminWho").textContent = "";
 }
 
 function lockToLogin(message = ""){
+  sessionSeq++;
   authSession = null;
-  clearDashboardDom();
+  clearDashboardDom("");
   $("adminApp").classList.add("hidden");
   $("adminAuthView").classList.remove("hidden");
   $("adminLoginForm").reset();
@@ -401,15 +488,18 @@ $("adminLoginForm").addEventListener("submit", async e => {
       return;
     }
 
+    sessionSeq++;
     authSession = {
+      seq: sessionSeq,
       accessToken: issuedToken,
       user: { id: profile.id, name: profile.name || "Admin", email: profile.email || email }
     };
+    clearDashboardDom("Loading dashboard data...");
     $("adminPassword").value = "";
     $("adminWho").textContent = authSession.user.email;
     $("adminAuthView").classList.add("hidden");
     $("adminApp").classList.remove("hidden");
-    await loadDashboardData();
+    await loadDashboardData(authSession.seq, authSession.accessToken);
   } catch {
     if (issuedToken) await remoteSignOut(issuedToken);
     $("adminLoginErr").textContent = "Could not reach the authentication server. Please try again.";
@@ -431,23 +521,28 @@ adminTabs.forEach(b => b.addEventListener("click", () => {
   if (b.dataset.pane === "pane-summary") renderSummary();
 }));
 
-async function loadDashboardData(){
-  if (!authSession) return;
+async function loadDashboardData(reqSeq = authSession?.seq, reqToken = authSession?.accessToken){
+  if (!isCurrentSession(reqSeq, reqToken)) return;
+  dataLoaded = false;
+  setKpisText("...", "...", "...", "...");
   try {
-    const [ordRes, menuRes] = await Promise.all([
-      apiFetch("/rest/v1/orders?select=*,order_items(*)&order=created_at.desc"),
-      apiFetch("/rest/v1/menu_items?select=*&order=category.asc,name.asc")
+    const [allOrders, allMenu] = await Promise.all([
+      fetchAllRows("/rest/v1/orders?select=*,order_items(*)&order=created_at.desc,order_id.desc", reqSeq, reqToken),
+      fetchAllRows("/rest/v1/menu_items?select=*&order=category.asc,name.asc,id.asc", reqSeq, reqToken)
     ]);
-    if (!ordRes.ok || !menuRes.ok) throw new Error("fetch_failed");
-    orders = await ordRes.json();
-    menuItems = await menuRes.json();
+    if (!isCurrentSession(reqSeq, reqToken)) return;
+    orders = allOrders;
+    menuItems = allMenu;
+    dataLoaded = true;
     renderOrders();
     renderMenu();
     renderSummary();
   } catch (err) {
-    if (err.message !== "unauthorized"){
-      $("adminOrdersErr").textContent = "Could not load dashboard data from the server.";
-    }
+    if (err.message === "unauthorized" || err.message === "stale_session") return;
+    if (!isCurrentSession(reqSeq, reqToken)) return;
+    clearDashboardDom("Data unavailable.");
+    $("adminWho").textContent = authSession?.user?.email || "";
+    $("adminOrdersErr").textContent = "Could not load dashboard data from the server.";
   }
 }
 
@@ -507,25 +602,34 @@ function renderOrders(){
       sel.add(o);
     });
     sel.addEventListener("change", async () => {
+      const reqSeq = authSession?.seq;
+      const reqToken = authSession?.accessToken;
+      if (!isCurrentSession(reqSeq, reqToken)) return;
       const prev = ord.status;
       const next = sel.value;
+      sel.disabled = true;
       try {
         const res = await apiFetch(`/rest/v1/orders?order_id=eq.${encodeURIComponent(ord.order_id)}`, {
+          reqSeq,
+          reqToken,
           method: "PATCH",
           headers: { "Content-Type": "application/json", Prefer: "return=representation" },
           body: JSON.stringify({ status: next })
         });
         if (!res.ok) throw new Error("save_failed");
+        if (!isCurrentSession(reqSeq, reqToken)) return;
         ord.status = next;
         st.textContent = next;
         st.style.color = next === "Cancelled" ? "var(--muted)" : "var(--berry)";
         $("adminOrdersErr").textContent = "";
         renderSummary();
       } catch (err) {
+        if (err.message === "unauthorized" || err.message === "stale_session") return;
+        if (!isCurrentSession(reqSeq, reqToken)) return;
         sel.value = prev;
-        if (err.message !== "unauthorized"){
-          $("adminOrdersErr").textContent = "Could not update order status.";
-        }
+        $("adminOrdersErr").textContent = "Could not update order status.";
+      } finally {
+        if (isCurrentSession(reqSeq, reqToken)) sel.disabled = false;
       }
     });
 
@@ -535,7 +639,24 @@ function renderOrders(){
   });
 }
 
-function renderMenu(){
+function applyMenuFocus(focusTarget){
+  if (!focusTarget) return;
+  let el = null;
+  if (focusTarget.type === "editFirst"){
+    const idPrefix = `edit-${String(focusTarget.id).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    el = $(`${idPrefix}-name`);
+  } else if (focusTarget.type === "action"){
+    const wrap = $("adminMenuStock");
+    el = [...wrap.querySelectorAll("button[data-item-id][data-action]")].find(
+      b => b.dataset.itemId === String(focusTarget.id) && b.dataset.action === focusTarget.action
+    ) || null;
+  } else if (focusTarget.type === "elementId"){
+    el = $(focusTarget.id);
+  }
+  el?.focus();
+}
+
+function renderMenu(focusTarget = null){
   const wrap = $("adminMenuStock");
   wrap.replaceChildren();
   CATEGORIES.forEach(cat => {
@@ -549,62 +670,114 @@ function renderMenu(){
       list.appendChild(p);
     }
 
-    items.forEach(it => {
+    items.forEach((it, idx) => {
       const row = document.createElement("div");
       row.className = `stock-row${it.in_stock === false ? " oos" : ""}`;
 
       if (editingItemId === it.id){
+        if (!editDrafts.has(it.id)){
+          editDrafts.set(it.id, {
+            name: it.name,
+            price: String(it.price),
+            is_per_kg: Boolean(it.is_per_kg),
+            note: it.note || "",
+            err: ""
+          });
+        }
+        const draft = editDrafts.get(it.id);
+
         const form = document.createElement("form"); form.className = "stock-edit-form"; form.noValidate = true;
         const grid = document.createElement("div"); grid.className = "row";
 
         const idPrefix = `edit-${String(it.id).replace(/[^a-zA-Z0-9_-]/g, "")}`;
         const f1 = document.createElement("div"); f1.className = "f";
         const l1 = document.createElement("label"); l1.htmlFor = `${idPrefix}-name`; l1.textContent = "Item name";
-        const i1 = document.createElement("input"); i1.id = `${idPrefix}-name`; i1.type = "text"; i1.value = it.name; f1.append(l1, i1);
+        const i1 = document.createElement("input"); i1.id = `${idPrefix}-name`; i1.type = "text"; i1.value = draft.name; f1.append(l1, i1);
 
         const f2 = document.createElement("div"); f2.className = "f";
         const l2 = document.createElement("label"); l2.htmlFor = `${idPrefix}-price`; l2.textContent = "Price (₹)";
-        const i2 = document.createElement("input"); i2.id = `${idPrefix}-price`; i2.type = "number"; i2.step = "0.01"; i2.min = "0.01"; i2.value = String(it.price); f2.append(l2, i2);
+        const i2 = document.createElement("input"); i2.id = `${idPrefix}-price`; i2.type = "number"; i2.step = "0.01"; i2.min = "0.01"; i2.value = draft.price; f2.append(l2, i2);
 
         const f3 = document.createElement("div"); f3.className = "f";
         const l3 = document.createElement("label"); l3.htmlFor = `${idPrefix}-pricing`; l3.textContent = "Pricing";
         const s3 = document.createElement("select"); s3.id = `${idPrefix}-pricing`;
         s3.add(new Option("Fixed price", "fixed")); s3.add(new Option("Per kg", "kg"));
-        s3.value = it.is_per_kg ? "kg" : "fixed"; f3.append(l3, s3);
+        s3.value = draft.is_per_kg ? "kg" : "fixed"; f3.append(l3, s3);
 
         const f4 = document.createElement("div"); f4.className = "f";
         const l4 = document.createElement("label"); l4.htmlFor = `${idPrefix}-note`; l4.textContent = "Note";
-        const i4 = document.createElement("input"); i4.id = `${idPrefix}-note`; i4.type = "text"; i4.value = it.note || ""; i4.placeholder = "e.g. 250 g / 500 g"; f4.append(l4, i4);
+        const i4 = document.createElement("input"); i4.id = `${idPrefix}-note`; i4.type = "text"; i4.value = draft.note; i4.placeholder = "e.g. 250 g / 500 g"; f4.append(l4, i4);
+
+        const syncDraft = () => {
+          draft.name = i1.value;
+          draft.price = i2.value;
+          draft.is_per_kg = s3.value === "kg";
+          draft.note = i4.value;
+        };
+        [i1, i2, i4].forEach(el => el.addEventListener("input", syncDraft));
+        s3.addEventListener("change", syncDraft);
 
         const btns = document.createElement("div"); btns.className = "stock-edit-btns";
         const sv = document.createElement("button"); sv.type = "submit"; sv.className = "btn berry sm"; sv.textContent = "Save";
         const cn = document.createElement("button"); cn.type = "button"; cn.className = "text-btn dark"; cn.textContent = "Cancel";
-        cn.addEventListener("click", () => { editingItemId = null; renderMenu(); });
+        cn.addEventListener("click", () => {
+          editDrafts.delete(it.id);
+          editingItemId = null;
+          renderMenu({ type: "action", id: it.id, action: "edit" });
+        });
         btns.append(sv, cn);
 
-        const err = document.createElement("p"); err.className = "err";
+        const err = document.createElement("p");
+        err.className = "err";
+        err.setAttribute("role", "alert");
+        err.textContent = draft.err || "";
         grid.append(f1, f2, f3, f4, btns); form.append(grid, err);
         form.addEventListener("submit", async e => {
           e.preventDefault();
-          const name = i1.value.trim();
-          const price = Number(i2.value);
+          const reqSeq = authSession?.seq;
+          const reqToken = authSession?.accessToken;
+          if (!isCurrentSession(reqSeq, reqToken)) return;
+          syncDraft();
+          const name = draft.name.trim();
+          const price = Number(draft.price);
           if (!name || !Number.isFinite(price) || price <= 0){
-            err.textContent = "Enter an item name and valid price.";
+            draft.err = "Enter an item name and valid price.";
+            err.textContent = draft.err;
             return;
           }
+          const controls = [i1, i2, s3, i4, sv, cn];
+          controls.forEach(c => { c.disabled = true; });
+          draft.err = "";
+          err.textContent = "";
+          let closed = false;
           try {
             const res = await apiFetch(`/rest/v1/menu_items?id=eq.${encodeURIComponent(it.id)}`, {
+              reqSeq,
+              reqToken,
               method: "PATCH",
               headers: { "Content-Type": "application/json", Prefer: "return=representation" },
-              body: JSON.stringify({ name, price, is_per_kg: s3.value === "kg", note: i4.value.trim(), updated_at: new Date().toISOString() })
+              body: JSON.stringify({ name, price, is_per_kg: draft.is_per_kg, note: draft.note.trim(), updated_at: new Date().toISOString() })
             });
             if (!res.ok) throw new Error("save_failed");
-            const updated = await res.json();
-            Object.assign(it, updated[0] || { name, price, is_per_kg: s3.value === "kg", note: i4.value.trim() });
+            const updated = await res.json().catch(() => null);
+            const updatedRow = Array.isArray(updated) ? updated[0] : null;
+            if (!updatedRow) throw new Error("no_updated_row");
+            if (!isCurrentSession(reqSeq, reqToken)) return;
+            const targetIdx = menuItems.findIndex(m => m.id === it.id);
+            if (targetIdx !== -1) menuItems[targetIdx] = updatedRow;
+            editDrafts.delete(it.id);
             editingItemId = null;
-            renderMenu();
+            closed = true;
+            renderMenu({ type: "action", id: updatedRow.id, action: "edit" });
           } catch (ex) {
-            if (ex.message !== "unauthorized") err.textContent = "Could not save item changes.";
+            if (ex.message === "unauthorized" || ex.message === "stale_session") return;
+            if (!isCurrentSession(reqSeq, reqToken)) return;
+            draft.err = "Could not save item changes.";
+            err.textContent = draft.err;
+          } finally {
+            if (!closed && isCurrentSession(reqSeq, reqToken)){
+              controls.forEach(c => { c.disabled = false; });
+            }
           }
         });
         row.appendChild(form);
@@ -623,36 +796,71 @@ function renderMenu(){
 
       const actions = document.createElement("div"); actions.className = "stock-actions";
       const eb = document.createElement("button"); eb.type = "button"; eb.className = "text-btn dark"; eb.textContent = "Edit";
-      eb.addEventListener("click", () => { editingItemId = it.id; renderMenu(); });
+      eb.dataset.itemId = String(it.id); eb.dataset.action = "edit";
+      eb.addEventListener("click", () => {
+        editingItemId = it.id;
+        renderMenu({ type: "editFirst", id: it.id });
+      });
+
       const tb = document.createElement("button"); tb.type = "button"; tb.className = "text-btn dark";
       tb.textContent = it.in_stock === false ? "Mark in stock" : "Mark out of stock";
+      tb.dataset.itemId = String(it.id); tb.dataset.action = "stock";
       tb.addEventListener("click", async () => {
+        const reqSeq = authSession?.seq;
+        const reqToken = authSession?.accessToken;
+        if (!isCurrentSession(reqSeq, reqToken)) return;
         const next = it.in_stock === false;
+        tb.disabled = true;
         try {
           const res = await apiFetch(`/rest/v1/menu_items?id=eq.${encodeURIComponent(it.id)}`, {
+            reqSeq,
+            reqToken,
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ in_stock: next, updated_at: new Date().toISOString() })
           });
           if (!res.ok) throw new Error("save_failed");
+          if (!isCurrentSession(reqSeq, reqToken)) return;
           it.in_stock = next;
           $("addMenuErr").textContent = "";
-          renderMenu();
+          renderMenu({ type: "action", id: it.id, action: "stock" });
         } catch (ex) {
-          if (ex.message !== "unauthorized") $("addMenuErr").textContent = "Could not update stock status.";
+          if (ex.message === "unauthorized" || ex.message === "stale_session") return;
+          if (!isCurrentSession(reqSeq, reqToken)) return;
+          $("addMenuErr").textContent = "Could not update stock status.";
+          tb.disabled = false;
         }
       });
+
       const rb = document.createElement("button"); rb.type = "button"; rb.className = "text-btn"; rb.textContent = "Remove";
+      rb.dataset.itemId = String(it.id); rb.dataset.action = "remove";
       rb.addEventListener("click", async () => {
+        const reqSeq = authSession?.seq;
+        const reqToken = authSession?.accessToken;
+        if (!isCurrentSession(reqSeq, reqToken)) return;
+        const nextItem = items[idx + 1] || items[idx - 1] || null;
+        const nextFocus = nextItem
+          ? { type: "action", id: nextItem.id, action: "edit" }
+          : { type: "elementId", id: "newName" };
+        rb.disabled = true;
         try {
-          const res = await apiFetch(`/rest/v1/menu_items?id=eq.${encodeURIComponent(it.id)}`, { method: "DELETE" });
+          const res = await apiFetch(`/rest/v1/menu_items?id=eq.${encodeURIComponent(it.id)}`, {
+            reqSeq,
+            reqToken,
+            method: "DELETE"
+          });
           if (!res.ok) throw new Error("delete_failed");
+          if (!isCurrentSession(reqSeq, reqToken)) return;
           menuItems = menuItems.filter(m => m.id !== it.id);
+          editDrafts.delete(it.id);
           if (editingItemId === it.id) editingItemId = null;
           $("addMenuErr").textContent = "";
-          renderMenu();
+          renderMenu(nextFocus);
         } catch (ex) {
-          if (ex.message !== "unauthorized") $("addMenuErr").textContent = "Could not remove menu item.";
+          if (ex.message === "unauthorized" || ex.message === "stale_session") return;
+          if (!isCurrentSession(reqSeq, reqToken)) return;
+          $("addMenuErr").textContent = "Could not remove menu item.";
+          rb.disabled = false;
         }
       });
       actions.append(eb, tb, rb);
@@ -662,10 +870,14 @@ function renderMenu(){
     sec.append(h3, list);
     wrap.appendChild(sec);
   });
+  applyMenuFocus(focusTarget);
 }
 
 $("addMenuItemForm").addEventListener("submit", async e => {
   e.preventDefault();
+  const reqSeq = authSession?.seq;
+  const reqToken = authSession?.accessToken;
+  if (!isCurrentSession(reqSeq, reqToken)) return;
   const category = $("newCat").value;
   const name = $("newName").value.trim();
   const price = Number($("newPrice").value);
@@ -674,8 +886,12 @@ $("addMenuItemForm").addEventListener("submit", async e => {
     $("addMenuErr").textContent = "Enter an item name and valid price.";
     return;
   }
+  const addBtn = $("addMenuSubmitBtn");
+  addBtn.disabled = true;
   try {
     const res = await apiFetch("/rest/v1/menu_items", {
+      reqSeq,
+      reqToken,
       method: "POST",
       headers: { "Content-Type": "application/json", Prefer: "return=representation" },
       body: JSON.stringify({
@@ -687,19 +903,24 @@ $("addMenuItemForm").addEventListener("submit", async e => {
     });
     if (!res.ok) throw new Error("create_failed");
     const created = await res.json();
+    if (!isCurrentSession(reqSeq, reqToken)) return;
     if (created[0]) menuItems.push(created[0]);
     $("addMenuErr").textContent = "";
     $("addMenuItemForm").reset();
-    renderMenu();
+    renderMenu({ type: "elementId", id: "newName" });
   } catch (ex) {
-    if (ex.message !== "unauthorized") $("addMenuErr").textContent = "Could not add menu item.";
+    if (ex.message === "unauthorized" || ex.message === "stale_session") return;
+    if (!isCurrentSession(reqSeq, reqToken)) return;
+    $("addMenuErr").textContent = "Could not add menu item.";
+  } finally {
+    if (isCurrentSession(reqSeq, reqToken)) addBtn.disabled = false;
   }
 });
 
-const todayIso = new Date().toISOString().slice(0, 10);
-$("sumDay").value = todayIso;
-$("sumMonth").value = todayIso.slice(0, 7);
-$("sumYear").value = todayIso.slice(0, 4);
+const todayReportingIso = formatDateInReportingTz(new Date());
+$("sumDay").value = todayReportingIso;
+$("sumMonth").value = todayReportingIso.slice(0, 7);
+$("sumYear").value = todayReportingIso.slice(0, 4);
 
 function syncSummaryPickers(){
   const p = $("sumPeriod").value;
@@ -731,17 +952,38 @@ function renderBars(el, entries, maxVal, fillClass = ""){
 }
 
 function renderSummary(){
+  if (!dataLoaded){
+    setKpisText("--", "--", "--", "--");
+    return;
+  }
   const period = $("sumPeriod").value;
-  const key = period === "day" ? $("sumDay").value : period === "month" ? $("sumMonth").value : $("sumYear").value;
-  const filtered = orders.filter(o => o.status !== "Cancelled" && (o.created_at || "").startsWith(key));
+  const key = (period === "day" ? $("sumDay").value : period === "month" ? $("sumMonth").value : $("sumYear").value).trim();
+  const validKey =
+    (period === "day" && /^\d{4}-\d{2}-\d{2}$/.test(key)) ||
+    (period === "month" && /^\d{4}-\d{2}$/.test(key)) ||
+    (period === "year" && /^\d{4}$/.test(key));
+  if (!validKey){
+    $("sumErr").textContent = `Choose a valid ${period} to view the business summary.`;
+    setKpisText("0", rupee(0), rupee(0), "0");
+    renderBars($("catBreakdown"), [], 1);
+    renderBars($("topItemsBreakdown"), [], 1, "brown");
+    return;
+  }
+  $("sumErr").textContent = "";
+
+  const filtered = orders.filter(o => {
+    if (o.status === "Cancelled" || !o.created_at) return false;
+    const localDay = formatDateInReportingTz(new Date(o.created_at));
+    if (!localDay) return false;
+    if (period === "day") return localDay === key;
+    if (period === "month") return localDay.startsWith(key);
+    return localDay.startsWith(key);
+  });
   const revenue = filtered.reduce((s, o) => s + Number(o.total_amount || 0), 0);
   const advance = filtered.reduce((s, o) => s + Number(o.advance_amount || 0), 0);
   const completed = filtered.filter(o => o.status === "Completed").length;
 
-  $("kpiOrders").textContent = String(filtered.length);
-  $("kpiRevenue").textContent = rupee(revenue);
-  $("kpiAdvance").textContent = rupee(advance);
-  $("kpiCompleted").textContent = String(completed);
+  setKpisText(String(filtered.length), rupee(revenue), rupee(advance), String(completed));
 
   const byCat = {}, byItem = {};
   filtered.forEach(o => (o.order_items || []).forEach(it => {

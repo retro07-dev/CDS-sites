@@ -775,6 +775,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
 const SITE_CONFIG = {
   whatsappNumber: "91XXXXXXXXXX",
   whatsappApiEndpoint: "", // Backend URL (WhatsApp Business API) for automatic sending
+  supabaseUrl: "",         // Shared Supabase project URL (matches frontend/admin.html)
+  supabaseAnonKey: "",     // Public Supabase anon key (RLS allows public order inserts only)
   instagramHandle: "crumbstory.hyd",
   pickupArea: "[add pickup area], Hyderabad",
   pickupHours: "Daily, 11 am to 8 pm"
@@ -850,6 +852,62 @@ function transactOrders(mutator){
     return navigator.locks.request("cs_orders_lock", run);
   }
   return Promise.resolve(run());
+}
+
+function isSupabaseConfigured(){
+  return /^https:\/\/.+/.test((SITE_CONFIG.supabaseUrl || "").trim()) && Boolean((SITE_CONFIG.supabaseAnonKey || "").trim());
+}
+
+async function persistOrderToSupabase(payload){
+  const base = SITE_CONFIG.supabaseUrl.trim().replace(/\/+$/, "");
+  const key = SITE_CONFIG.supabaseAnonKey.trim();
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  try {
+    const orderRes = await fetch(`${base}/rest/v1/orders`, {
+      method: "POST",
+      headers: { ...headers, Prefer: "return=minimal" },
+      body: JSON.stringify({
+        order_id: payload.orderId,
+        customer_name: payload.name,
+        customer_phone: payload.phone,
+        date_needed: payload.date,
+        fulfillment_mode: payload.mode,
+        delivery_address: payload.address,
+        total_amount: payload.total,
+        advance_amount: payload.advance,
+        status: payload.status,
+        created_at: payload.createdAt
+      })
+    });
+    if (!orderRes.ok) return { ok: false };
+
+    const itemRows = payload.items.map(it => ({
+      order_id: payload.orderId,
+      item_type: it.type,
+      flavour: it.flavour,
+      weight_kg: it.isCake && it.weight ? Number(it.weight) : null,
+      diet: it.diet || null,
+      cake_message: it.msg || "",
+      special_notes: it.notes || "",
+      quantity: it.qty,
+      unit_price: it.unitPrice
+    }));
+    const itemsRes = await fetch(`${base}/rest/v1/order_items`, {
+      method: "POST",
+      headers: { ...headers, Prefer: "return=minimal" },
+      body: JSON.stringify(itemRows)
+    });
+    if (!itemsRes.ok){
+      await fetch(`${base}/rest/v1/orders?order_id=eq.${encodeURIComponent(payload.orderId)}`, {
+        method: "DELETE",
+        headers
+      }).catch(() => {});
+      return { ok: false };
+    }
+    return { ok: true, remote: true };
+  } catch {
+    return { ok: false };
+  }
 }
 
 let MENU = loadJson(STORAGE_KEYS.menu, structuredClone(DEFAULT_MENU));
@@ -1876,11 +1934,15 @@ $("orderForm").addEventListener("submit", e => {
       status: "Confirmed", message: orderText
     };
 
-    const res = await transactOrders(list => { list.unshift(payload); });
+    const res = isSupabaseConfigured()
+      ? await persistOrderToSupabase(payload)
+      : await transactOrders(list => { list.unshift(payload); });
     if (!res.ok){
       submitBtn.disabled = false;
       updateReceipt();
-      $("status").textContent = "Could not save your order (browser storage unavailable). Your order details are preserved for retry.";
+      $("status").textContent = isSupabaseConfigured()
+        ? "Could not submit your order to the server. Your order details are preserved for retry."
+        : "Could not save your order (browser storage unavailable). Your order details are preserved for retry.";
       return;
     }
 
