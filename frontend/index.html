@@ -130,10 +130,10 @@ body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9
   position:relative;width:min(42vw,60dvh,520px);aspect-ratio:1;justify-self:center;
   display:grid;place-items:center;user-select:none;
 }
-#radialWheel{width:100%;height:100%;overflow:visible}
+#radialWheel{width:100%;height:100%;overflow:visible;pointer-events:none}
 #wheelRotor{
   transform-origin:300px 300px;
-  transition:transform .78s cubic-bezier(.22,.82,.24,1);
+  transition:transform 1.1s cubic-bezier(.22,.82,.24,1);
 }
 #wheelRotor.cat-enter{
   animation:wheelIn .62s cubic-bezier(.22,.82,.24,1) both;
@@ -143,28 +143,17 @@ body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9
   to{opacity:1;transform:scale(1) rotate(0deg)}
 }
 .wedge-g{
-  cursor:pointer;outline:none;
   transform-origin:300px 300px;
-  transition:transform .42s cubic-bezier(.22,.82,.24,1), opacity .35s ease, filter .35s ease;
+  transition:opacity .35s ease;
 }
-.wedge-g:focus,.wedge-g:focus-visible{outline:none}
-.wedge-g.dim{opacity:.72;filter:saturate(.82)}
-.wedge-g.selected{opacity:1;filter:none}
 .wedge-g .wedge-border{
   fill:none;stroke:var(--cream);stroke-width:3;
-  transition:stroke .3s ease, stroke-width .3s ease;
   pointer-events:none;
 }
-.wedge-g:hover .wedge-border,
-.wedge-g.selected .wedge-border,
-.wedge-g:focus-visible .wedge-border{
-  stroke:var(--berry);stroke-width:4;
-}
 .wedge-g.oos{opacity:.42;filter:grayscale(.35)}
-.wedge-g .wedge-hit{fill:transparent;stroke:none}
-.wedge-img{transition:transform .78s cubic-bezier(.22,.82,.24,1)}
+.wedge-img{transition:transform 1.1s cubic-bezier(.22,.82,.24,1)}
 .wedge-g .wedge-shade{
-  fill:#2E1C11;opacity:0;transition:opacity .3s ease;pointer-events:none;
+  fill:#2E1C11;opacity:0;pointer-events:none;
 }
 .hub-circle{fill:var(--cream);stroke:var(--brown);stroke-width:2;pointer-events:none}
 .hub-cat{
@@ -174,9 +163,6 @@ body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9
 .hub-count{
   font:600 11.5px/1 var(--text);fill:var(--muted);text-anchor:middle;dominant-baseline:central;
   pointer-events:none;
-}
-.wheel-hint{
-  margin-top:.45rem;text-align:center;font-size:.82rem;color:var(--muted);
 }
 
 #s2 .panel{display:grid;gap:.85rem;align-content:start}
@@ -233,21 +219,21 @@ body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9
 #s3 .story-col{position:relative;z-index:3}
 @media (min-width:861px){#s3 .wrap{grid-template-columns:1.08fr .92fr}}
 #s3 .story-col h2{
-  font:700 clamp(2.4rem,5vw,4rem)/1.02 var(--display);
-  margin:0 0 1.25rem;color:#FFFDF9;text-shadow:0 3px 14px rgba(28,16,9,.32);
+  font:700 clamp(2.2rem,4.6vw,3.6rem)/1.02 var(--display);
+  margin:0 0 1rem;color:#FFFDF9;text-shadow:0 3px 14px rgba(28,16,9,.32);
 }
 #s3 .story-col p{
-  margin:0 0 1.1rem;color:#F8F0E5;max-width:46ch;font-size:1.08rem;line-height:1.68;font-weight:500;
+  margin:0 0 .9rem;color:#F8F0E5;max-width:54ch;font-size:clamp(.94rem,1.08vw,1.02rem);line-height:1.58;font-weight:500;
 }
 #s3 .story-col p.lead::first-letter{
-  font:700 3.35em/.82 var(--display);float:left;margin:.08em .14em 0 0;color:#F5DFC9;
+  font:700 3.1em/.82 var(--display);float:left;margin:.08em .14em 0 0;color:#F5DFC9;
 }
 .story-sign{
-  font-family:"Allura","Brush Script MT",cursive;font-size:clamp(2rem,3.6vw,2.8rem);
-  line-height:1.1;color:#F9E6D4;margin:.35rem 0 1.5rem;
+  font-family:"Allura","Brush Script MT",cursive;font-size:clamp(1.85rem,3.4vw,2.6rem);
+  line-height:1.1;color:#F9E6D4;margin:.25rem 0 1.2rem;
 }
 .story-facts{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;max-width:44ch;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem;max-width:36ch;
 }
 .story-facts strong{
   display:block;font:700 clamp(1.35rem,2.4vw,1.85rem)/1.1 var(--display);color:#FFFDF9;
@@ -268,7 +254,7 @@ body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9
 @media (max-width:860px){
   .story-visual{justify-self:center;width:min(74vw,300px);margin:.5rem 0 1rem}
   .story-accent-img{left:-6%;bottom:-6%;width:46%}
-  .story-facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+  .story-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;max-width:100%}
 }
 
 /* ---------- Section 4: Info & FAQ ---------- */
@@ -456,16 +442,16 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
   .menu b{font-size:.84rem}
   .menu .pick{font-size:.8rem}
   .note{font-size:.75rem}
-  #s3 .story-col{padding-top:.15rem}
-  #s3 .story-col h2{font-size:1.95rem;margin-bottom:.5rem}
-  #s3 .story-col p{font-size:.9rem;line-height:1.45;margin-bottom:.5rem}
-  #s3 .story-col p.lead::first-letter{font-size:2.65em}
-  .story-sign{font-size:1.6rem;margin:.15rem 0 .55rem}
-  .story-facts{gap:.5rem}
-  .story-facts strong{font-size:1.15rem}
+  #s3 .story-col{padding-top:.1rem}
+  #s3 .story-col h2{font-size:1.75rem;margin-bottom:.4rem}
+  #s3 .story-col p{font-size:.79rem;line-height:1.38;margin-bottom:.4rem}
+  #s3 .story-col p.lead::first-letter{font-size:2.45em}
+  .story-sign{font-size:1.45rem;margin:.1rem 0 .45rem}
+  .story-facts{gap:.75rem}
+  .story-facts strong{font-size:1.1rem}
   .story-facts span{font-size:.72rem;line-height:1.25}
-  .story-visual{width:min(58vw,220px);margin:.35rem auto .35rem}
-  .story-main-img{aspect-ratio:4/3;max-height:175px}
+  .story-visual{width:min(54vw,195px);margin:.3rem auto .25rem}
+  .story-main-img{aspect-ratio:4/3;max-height:132px}
   .story-accent-img{width:42%;left:-8%;bottom:-6%}
   .order-layout{gap:1.25rem}
 }
@@ -520,7 +506,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
     <div class="big" data-split="From our|kitchen">From our kitchen</div>
     <div class="wrap">
       <div class="wheel-wrap">
-        <svg id="radialWheel" viewBox="0 0 600 600" role="group" aria-label="Interactive product category wheel">
+        <svg id="radialWheel" viewBox="0 0 600 600" role="img" aria-label="Product showcase wheel">
           <defs id="wheelDefs"></defs>
           <g id="wheelRotor"></g>
           <g id="wheelHub">
@@ -529,7 +515,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
             <text class="hub-count" id="hubCount" x="300" y="313">5 items</text>
           </g>
         </svg>
-        <p class="wheel-hint" id="wheelHint">Click a slice to preview · Click center for next category</p>
       </div>
       <div class="panel">
         <h2>Pick a category</h2>
@@ -553,12 +538,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
     <div class="wrap">
       <div class="story-col">
         <h2 class="fade">Hi, I’m Priya</h2>
-        <p class="lead fade d2">I started baking cakes from my kitchen in Hyderabad in 2021. What began with a few birthday orders from friends has grown into Crumb Story, baking for celebrations across the city.</p>
-        <p class="fade d3">Every bake is made to order, so flavour, weight and cake message are yours. Eggless is always available, baked egg-free from start to finish.</p>
+        <p class="lead fade d2">At Crumb Story nothing waits on a shelf. Every celebration deserves a cake made just for it. Every sweet on our menu is made only after you order, so it reaches you fresh for your celebration, exactly the way you asked for it. Choosing your flavour, weight and cake message takes just a few taps, and everything you pick goes into one WhatsApp message. Ordering at least 48 hours ahead gives every bake the time it deserves, so your celebration starts on exactly the right note.</p>
+        <p class="fade d3">Crumb Story is run by Priya, who began baking birthday cakes for friends and never stopped caring about the people behind each celebration. What started with a few orders for people she knew has grown into a bakery trusted across the city. Her promise has stayed the same since the very first cake: make every celebration feel personal.</p>
         <div class="story-sign fade d3">With warmth, Priya</div>
         <div class="story-facts fade d3">
           <div><strong>2021</strong><span>Home kitchen in Hyderabad</span></div>
-          <div><strong>Eggless</strong><span>Available on cakes and brownies</span></div>
           <div><strong>48 hrs</strong><span>Baked fresh for your date</span></div>
         </div>
       </div>
@@ -1072,6 +1056,7 @@ function go(i){
     a.setAttribute("aria-current", +a.dataset.go === i);
   });
   if (i === 0) startSprinkles(); else stopSprinkles();
+  if (i === 1) startWheelAutoRotate(); else stopWheelAutoRotate();
 }
 
 function canScrollY(el, dy){
@@ -1174,13 +1159,9 @@ let lastRenderedCat = null;
 let selectedProdIdx = 0;
 let wheelAngle = 0;
 let wheelSliceMeta = [];
+let wheelAutoTimer = 0;
 
-function rotateToSlice(idx){
-  const meta = wheelSliceMeta[idx];
-  if (!meta) return;
-  const desired = -meta.mid; /* Align selected slice bisector to 0 deg (facing spotlight panel) */
-  let delta = ((desired - wheelAngle) % 360 + 540) % 360 - 180;
-  wheelAngle += delta;
+function applyWheelRotation(){
   const rotor = $("wheelRotor");
   rotor.style.transform = `rotate(${wheelAngle}deg)`;
   /* Counter-rotate every product image around its own center so photos stay upright */
@@ -1189,22 +1170,29 @@ function rotateToSlice(idx){
   });
 }
 
-function updateSliceSelectionVisuals(){
-  const rotor = $("wheelRotor");
-  const segCount = wheelSliceMeta.length;
-  rotor.querySelectorAll(".wedge-g").forEach((wg, idx) => {
-    const isSel = idx === selectedProdIdx;
-    wg.classList.toggle("selected", isSel);
-    wg.classList.toggle("dim", !isSel);
-    if (isSel && segCount > 1){
-      const [wx, wy] = polar(0, 0, 14, wheelSliceMeta[idx].mid);
-      wg.style.transform = `translate(${wx.toFixed(1)}px, ${wy.toFixed(1)}px)`;
-    } else {
-      wg.style.transform = "";
-    }
-  });
-  rotateToSlice(selectedProdIdx);
+function stepWheelRotation(){
+  const count = Math.max(1, wheelSliceMeta.length);
+  const stepDeg = count > 1 ? 360 / count : 45;
+  $("wheelRotor").classList.remove("cat-enter");
+  wheelAngle += stepDeg;
+  applyWheelRotation();
 }
+
+function startWheelAutoRotate(){
+  if (reduce || wheelAutoTimer || document.hidden) return;
+  wheelAutoTimer = window.setInterval(stepWheelRotation, 3500);
+}
+
+function stopWheelAutoRotate(){
+  if (!wheelAutoTimer) return;
+  window.clearInterval(wheelAutoTimer);
+  wheelAutoTimer = 0;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopWheelAutoRotate();
+  else if (cur === 1) startWheelAutoRotate();
+});
 
 function svgEl(tag, attrs = {}){
   const el = document.createElementNS(SVG_NS, tag);
@@ -1302,7 +1290,6 @@ function renderWheel(){
       const a1 = a0 + segSpan;
       const mid = (a0 + a1) / 2;
       wheelSliceMeta.push({ a0, a1, mid });
-      const isSel = idx === selectedProdIdx;
       const oos = it.inStock === false;
       const clipId = `clip-seg-${idx}`;
       const d = wedgePath(CX, CY, R_INNER, R_OUT, a0, a1);
@@ -1312,17 +1299,8 @@ function renderWheel(){
       defs.appendChild(cp);
 
       const wg = svgEl("g", {
-        class: `wedge-g${isSel ? " selected" : " dim"}${oos ? " oos" : ""}`,
-        "data-widx": String(idx),
-        role: "button",
-        tabindex: "0",
-        "aria-label": `${it.n}, ${rupee(it.p)}${it.kg ? " per kg" : ""}${oos ? ", out of stock" : ""}`
+        class: `wedge-g${oos ? " oos" : ""}`
       });
-
-      if (isSel && segCount > 1){
-        const [wx, wy] = polar(0, 0, 14, mid);
-        wg.style.transform = `translate(${wx.toFixed(1)}px, ${wy.toFixed(1)}px)`;
-      }
 
       const box = wedgeImageBox(CX, CY, R_INNER, R_OUT, a0, a1, activeCat);
       const rawImg = getProductImg(activeCat, it);
@@ -1345,29 +1323,6 @@ function renderWheel(){
         wg.appendChild(svgEl("path", { d, class: "wedge-shade", style: "opacity:.28", "fill-rule": "evenodd" }));
       }
       wg.appendChild(svgEl("path", { d, class: "wedge-border", "fill-rule": "evenodd" }));
-      wg.appendChild(svgEl("path", { d, class: "wedge-hit", "fill-rule": "evenodd" }));
-
-      wg.addEventListener("pointerenter", () => {
-        if (idx === selectedProdIdx || segCount === 1) return;
-        const [hx, hy] = polar(0, 0, 8, mid);
-        wg.style.transform = `translate(${hx.toFixed(1)}px, ${hy.toFixed(1)}px)`;
-      });
-      wg.addEventListener("pointerleave", () => {
-        if (idx === selectedProdIdx || segCount === 1) return;
-        wg.style.transform = "";
-      });
-
-      wg.addEventListener("click", () => {
-        selectedProdIdx = idx;
-        updateMenuSelection();
-      });
-      wg.addEventListener("keydown", e => {
-        if (e.key === "Enter" || e.key === " "){
-          e.preventDefault();
-          selectedProdIdx = idx;
-          updateMenuSelection();
-        }
-      });
 
       rotor.appendChild(wg);
     });
@@ -1375,19 +1330,13 @@ function renderWheel(){
 
   $("hubCat").textContent = activeCat;
   $("hubCount").textContent = `${items.length} ${items.length === 1 ? "item" : "items"}`;
-  if (catChanged && !reduce){
-    rotor.classList.remove("cat-enter");
-    requestAnimationFrame(() => rotateToSlice(selectedProdIdx));
-  } else {
-    rotateToSlice(selectedProdIdx);
+  $("radialWheel").setAttribute("aria-label", `${activeCat} product showcase wheel`);
+  applyWheelRotation();
+  if (cur === 1){
+    stopWheelAutoRotate();
+    startWheelAutoRotate();
   }
 }
-
-$("wheelHub").style.cursor = "pointer";
-$("wheelHub").addEventListener("click", () => {
-  const nextIdx = (WHEEL_CATS.indexOf(activeCat) + 1) % WHEEL_CATS.length;
-  selectCategory(WHEEL_CATS[nextIdx], 0);
-});
 
 function renderSpotlight(){
   const spot = $("prodSpotlight");
@@ -1519,9 +1468,7 @@ function renderMenuList(){
 }
 
 function updateMenuSelection(){
-  if (lastRenderedCat === activeCat && $("wheelRotor").querySelectorAll(".wedge-g").length === (MENU[activeCat] || []).length){
-    updateSliceSelectionVisuals();
-  } else {
+  if (lastRenderedCat !== activeCat || $("wheelRotor").querySelectorAll(".wedge-g").length !== (MENU[activeCat] || []).length){
     renderWheel();
   }
   renderSpotlight();
