@@ -101,7 +101,7 @@ body[data-t="light"] header.top{color:var(--brown)}
 body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9,.55)}
 
 /* Light-page highlight shadows on display headings only (keeps small text crisp) */
-#s2.light .panel h2,#s4.light .copy h2,#s4.light .tag{text-shadow:0 4px 14px rgba(164,44,78,.3)}
+#s4.light .copy h2,#s4.light .tag{text-shadow:0 4px 14px rgba(164,44,78,.3)}
 #s4.light .tag span{text-shadow:0 4px 14px rgba(62,39,24,.3)}
 
 /* ---------- Section 1: The Bake ---------- */
@@ -119,89 +119,90 @@ body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9
 #s1 .copy .btn{border-color:#FFFDF9}
 #s1 .copy .btn:hover{color:var(--brown)}
 
-/* ---------- Section 2: From our kitchen (Interactive Radial Wheel) ---------- */
+/* ---------- Section 2: From our kitchen (Editorial Menu Showcase) ---------- */
 #s2 .wrap{
-  position:relative;z-index:1;width:min(1260px,94vw);max-height:84dvh;
+  position:relative;z-index:1;width:min(1240px,92vw);max-height:86dvh;
   overflow-y:auto;scrollbar-width:none;padding-block:.35rem;
-  display:grid;grid-template-columns:minmax(280px,1.06fr) minmax(280px,.94fr);
-  align-items:center;gap:clamp(1.25rem,3.8vw,4rem);
+  display:grid;grid-template-columns:minmax(280px,.94fr) minmax(360px,1.06fr);
+  align-items:center;gap:clamp(1.75rem,4.6vw,5rem);
 }
 #s2 .wrap::-webkit-scrollbar,#s3 .wrap::-webkit-scrollbar{display:none}
 .wheel-wrap{
-  position:relative;width:min(42vw,60dvh,520px);aspect-ratio:1;justify-self:center;
+  position:relative;width:min(41vw,60dvh,500px);aspect-ratio:1;justify-self:center;
   display:grid;place-items:center;user-select:none;
 }
 #radialWheel{width:100%;height:100%;overflow:visible;pointer-events:none}
+.wheel-ring{fill:none;stroke:var(--rule);stroke-width:1;pointer-events:none}
+#wheelRotor{opacity:.4}
 #wheelRotor.cat-enter{
   animation:wheelIn .5s ease both;
 }
 @keyframes wheelIn{
-  from{opacity:.25}
-  to{opacity:1}
-}
-.wedge-g{
-  transition:opacity .35s ease;
+  from{opacity:.12}
+  to{opacity:.4}
 }
 .wedge-g .wedge-border{
-  fill:none;stroke:var(--cream);stroke-width:3;
+  fill:none;stroke:var(--cream);stroke-width:2.5;
   pointer-events:none;
 }
-.wedge-g.oos{opacity:.42;filter:grayscale(.35)}
-.wedge-g .wedge-shade{
-  fill:#2E1C11;opacity:0;pointer-events:none;
-}
-.hub-circle{fill:var(--cream);stroke:var(--brown);stroke-width:2;pointer-events:none}
+.wedge-g.oos{filter:grayscale(.95) brightness(1.08)}
+.hub-circle{fill:var(--cream);stroke:var(--rule);stroke-width:1.5;pointer-events:none}
 .hub-cat{
-  font:700 21px/1 var(--display);fill:var(--brown);text-anchor:middle;dominant-baseline:central;
+  font:700 20px/1 var(--display);fill:var(--brown);text-anchor:middle;dominant-baseline:central;
   pointer-events:none;
 }
 .hub-count{
-  font:600 11.5px/1 var(--text);fill:var(--muted);text-anchor:middle;dominant-baseline:central;
+  font:600 11px/1 var(--text);fill:var(--muted);text-anchor:middle;dominant-baseline:central;
   pointer-events:none;
 }
 
-#s2 .panel{display:grid;gap:.85rem;align-content:start}
-@media (min-width:861px){#s2 .panel{min-height:min(540px,74dvh)}}
-#s2 .panel h2{font:700 clamp(1.85rem,3.2vw,2.55rem)/1.08 var(--display);margin:0}
-.tabs{display:flex;gap:1.35rem;position:relative;overflow-x:auto;scrollbar-width:none}
-.tabs button{background:none;border:0;color:var(--muted);padding:.55rem 0;font:600 .96rem var(--text);cursor:pointer;white-space:nowrap;transition:color .25s ease}
+#s2 .panel{display:grid;gap:1.05rem;align-content:start}
+@media (min-width:861px){#s2 .panel{min-height:min(550px,76dvh)}}
+#s2 .panel h2{font:700 clamp(2.1rem,3.6vw,3rem)/1.04 var(--display);margin:0;color:var(--brown)}
+.tabs{display:flex;gap:clamp(1.1rem,2.4vw,2rem);position:relative;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--rule)}
+.tabs button{background:none;border:0;color:var(--muted);padding:.55rem 0 .7rem;font:600 .98rem var(--text);cursor:pointer;white-space:nowrap;transition:color .25s ease}
+.tabs button:hover{color:var(--brown)}
 .tabs button[aria-selected="true"]{color:var(--brown);font-weight:700}
-.tabs .ink{position:absolute;bottom:0;height:2px;background:var(--berry);transition:left .45s var(--ease),width .45s var(--ease)}
+.tabs .ink{position:absolute;bottom:-1px;height:2.5px;background:var(--berry);transition:left .45s var(--ease),width .45s var(--ease)}
 
 /* Selected Product Spotlight Card */
 .prod-spotlight{
-  display:grid;grid-template-columns:132px 1fr;gap:1.1rem;align-items:center;
-  background:var(--card);padding:.9rem;border-radius:2px;min-height:124px;
+  display:grid;grid-template-columns:168px 1fr;gap:1.35rem;align-items:center;
+  background:var(--card);padding:1.1rem 1.25rem;border-radius:4px;min-height:152px;
+  box-shadow:0 22px 46px -26px rgba(62,39,24,.32);
 }
+.prod-spotlight.spot-swap{animation:spotIn .32s var(--ease) both}
+@keyframes spotIn{from{opacity:.4;transform:translateY(5px)}to{opacity:1;transform:none}}
 .prod-spot-img{
-  width:132px;aspect-ratio:4/3;object-fit:cover;border-radius:2px;display:block;background:var(--surface);
+  width:168px;aspect-ratio:4/3;object-fit:cover;border-radius:3px;display:block;background:var(--surface);
 }
-.prod-spot-body{display:grid;gap:.35rem;align-content:center;min-width:0}
-.prod-spot-body h3{font:700 1.38rem/1.12 var(--display);margin:0;color:var(--brown)}
-.prod-spot-meta{display:flex;flex-wrap:wrap;gap:.25rem .75rem;align-items:baseline;font-size:.94rem}
-.prod-spot-price{font-weight:700;color:var(--berry);font-size:1.05rem}
-.prod-spot-note{font-size:.84rem;color:var(--muted)}
-.prod-spot-actions{display:flex;align-items:center;gap:.75rem;margin-top:.2rem}
+.prod-spot-body{display:grid;gap:.42rem;align-content:center;min-width:0}
+.prod-spot-body h3{font:700 clamp(1.38rem,2.1vw,1.78rem)/1.1 var(--display);margin:0;color:var(--brown)}
+.prod-spot-meta{display:flex;flex-wrap:wrap;gap:.2rem .85rem;align-items:baseline;font-size:.94rem}
+.prod-spot-price{font-weight:700;color:var(--berry);font-size:1.12rem;font-variant-numeric:tabular-nums}
+.prod-spot-note{font-size:.86rem;color:var(--muted)}
+.prod-spot-actions{display:flex;align-items:center;gap:.85rem;margin-top:.28rem}
 
-.menu{list-style:none;margin:0;padding:0;overflow:visible;display:grid;gap:.15rem}
-.menu.compact li{padding:.28rem .5rem;font-size:.9rem}
+.menu{list-style:none;margin:0;padding:0;overflow:visible;display:grid;gap:.2rem}
+.menu.compact li{padding:.34rem .7rem;font-size:.92rem}
 .menu li{
   display:flex;justify-content:space-between;align-items:center;gap:1rem;
-  padding:.42rem .6rem;border-radius:2px;cursor:pointer;
-  transition:background .22s ease, transform .22s ease;
+  padding:.54rem .8rem;border-radius:2px;border-left:3px solid transparent;cursor:pointer;
+  transition:background .22s ease,border-color .22s ease;
   animation:in .38s var(--ease) both;animation-delay:calc(var(--i) * 35ms);
 }
 .menu li:hover{background:var(--surface)}
-.menu li.active{background:var(--card)}
-.menu .m-name{font-weight:600}
+.menu li.active{background:var(--card);border-left-color:var(--berry)}
+.menu .m-name{font-weight:600;color:var(--brown)}
 .menu li.active .m-name{color:var(--berry);font-weight:700}
 .menu .m-name.oos{color:var(--muted);text-decoration:line-through}
-.menu small{display:block;color:var(--muted);font-size:.82rem}
-.menu .m-right{display:flex;align-items:center;gap:.85rem;white-space:nowrap}
-.menu b{white-space:nowrap;font-size:.94rem}
-.menu .pick{background:none;border:0;padding:0;color:var(--berry);font:700 .86rem var(--text);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.menu small{display:block;color:var(--muted);font-size:.82rem;margin-top:.08rem}
+.menu .m-right{display:flex;align-items:center;gap:1rem;white-space:nowrap}
+.menu b{white-space:nowrap;font-size:.96rem;font-variant-numeric:tabular-nums;color:var(--brown)}
+.menu .pick{background:none;border:0;padding:.15rem 0;color:var(--berry);font:700 .86rem var(--text);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.menu .pick:hover{color:var(--berry-hover)}
 .oos-txt{color:var(--berry);font-size:.84rem;font-weight:700}
-.note{font-size:.85rem;color:var(--muted);margin:0}
+.note{font-size:.85rem;color:var(--muted);margin:.15rem 0 0}
 @keyframes in{from{opacity:0}}
 
 /* ---------- Section 3: Priya's Story (Editorial Two-Column Spread) ---------- */
@@ -452,10 +453,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
 }
 @media (max-height:740px) and (min-width:861px) and (min-height:541px){
   .wheel-wrap{width:min(38vw,54dvh,420px)}
-  #s2 .panel{gap:.55rem;min-height:0}
-  .prod-spotlight{min-height:108px;padding:.75rem;grid-template-columns:112px 1fr;gap:.85rem}
-  .prod-spot-img{width:112px}
-  .menu li{padding:.32rem .55rem}
+  #s2 .panel{gap:.65rem;min-height:min(480px,74dvh)}
+  .prod-spotlight{min-height:118px;padding:.8rem 1rem;grid-template-columns:132px 1fr;gap:1rem}
+  .prod-spot-img{width:132px}
+  .menu li{padding:.36rem .65rem}
   #s3 .story-col h2{font-size:clamp(2rem,4.2vw,3.1rem);margin-bottom:.85rem}
   #s3 .story-col p{font-size:.98rem;line-height:1.55;margin-bottom:.8rem}
   .story-main-img{max-height:48dvh}
@@ -503,6 +504,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
       <div class="wheel-wrap">
         <svg id="radialWheel" viewBox="0 0 600 600" role="img" aria-label="Product showcase wheel">
           <defs id="wheelDefs"></defs>
+          <circle class="wheel-ring" cx="300" cy="300" r="272"/>
           <g id="wheelRotor"></g>
           <g id="wheelHub">
             <circle class="hub-circle" cx="300" cy="300" r="56"/>
@@ -512,7 +514,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
         </svg>
       </div>
       <div class="panel">
-        <h2>Pick a category</h2>
+        <h2>Our menu</h2>
         <div class="tabs" role="tablist" id="tabs">
           <button role="tab" aria-selected="true" data-cat="Cakes">Cakes</button>
           <button role="tab" aria-selected="false" data-cat="Cookies">Cookies</button>
@@ -1410,9 +1412,6 @@ function renderWheel(){
       imgWrap.appendChild(img);
       wg.appendChild(imgWrap);
 
-      if (oos){
-        wg.appendChild(svgEl("path", { d, class: "wedge-shade", style: "opacity:.28", "fill-rule": "evenodd" }));
-      }
       wg.appendChild(svgEl("path", { d, class: "wedge-border", "fill-rule": "evenodd" }));
 
       rotor.appendChild(wg);
@@ -1492,13 +1491,18 @@ function renderSpotlight(){
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn berry sm";
-    btn.textContent = `Order ${item.n}`;
+    btn.textContent = `Order ${item.n} →`;
     btn.addEventListener("click", () => openOrderFlow(activeCat, item.n));
     actions.appendChild(btn);
   }
 
   body.append(h3, meta, actions);
   spot.append(img, body);
+  if (!reduce){
+    spot.classList.remove("spot-swap");
+    void spot.offsetWidth;
+    spot.classList.add("spot-swap");
+  }
 }
 
 const tabs = [...document.querySelectorAll("#tabs [role=tab]")];
