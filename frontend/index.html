@@ -120,33 +120,33 @@ body[data-t="dark"] header.top{color:#FFFDF9;text-shadow:0 2px 10px rgba(28,16,9
 #s1 .copy .btn:hover{color:var(--brown)}
 
 /* ---------- Section 2: From our kitchen (Editorial Menu Showcase) ---------- */
+#s2{padding-top:clamp(3.6rem,6.5vh,4.5rem)}
 #s2 .wrap{
-  position:relative;z-index:1;width:min(1280px,94vw);max-height:86dvh;
-  overflow-y:auto;scrollbar-width:none;padding-block:.35rem;
-  display:grid;grid-template-columns:minmax(300px,1fr) minmax(360px,1fr);
-  align-items:center;gap:clamp(1.75rem,4vw,4.25rem);
+  position:relative;z-index:1;width:min(1260px,94vw);max-height:100%;
+  overflow-y:auto;scrollbar-width:none;padding-block:.5rem 1rem;
+  display:grid;grid-template-columns:minmax(280px,.94fr) minmax(360px,1.06fr);
+  align-items:end;gap:clamp(1.75rem,4.4vw,4.75rem);
 }
 #s2 .wrap::-webkit-scrollbar,#s3 .wrap::-webkit-scrollbar{display:none}
 .wheel-wrap{
-  position:relative;width:min(44vw,66dvh,560px);aspect-ratio:1;justify-self:center;
+  position:relative;width:min(38vw,56dvh,435px);aspect-ratio:1;justify-self:center;align-self:end;
   display:grid;place-items:center;user-select:none;
 }
 #radialWheel{width:100%;height:100%;overflow:visible;pointer-events:none}
-.wheel-ring{fill:none;stroke:var(--rule);stroke-width:1;pointer-events:none}
-#wheelRotor{opacity:.55}
+#wheelRotor{opacity:.65}
 #wheelRotor.cat-enter{
   animation:wheelIn .5s ease both;
 }
 @keyframes wheelIn{
-  from{opacity:.15}
-  to{opacity:.55}
+  from{opacity:.2}
+  to{opacity:.65}
 }
 .wedge-g .wedge-border{
   fill:none;stroke:var(--cream);stroke-width:2.5;
   pointer-events:none;
 }
 .wedge-g.oos{filter:grayscale(.95) brightness(1.08)}
-.hub-circle{fill:var(--cream);stroke:var(--rule);stroke-width:1.5;pointer-events:none}
+.hub-circle{fill:var(--cream);stroke:none;pointer-events:none}
 .hub-cat{
   font:700 20px/1 var(--display);fill:var(--brown);text-anchor:middle;dominant-baseline:central;
   pointer-events:none;
@@ -393,8 +393,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
     padding:calc(4.9rem + env(safe-area-inset-top,0px)) .25rem calc(2.25rem + env(safe-area-inset-bottom,0px));
     align-content:start;gap:1.15rem;scrollbar-width:none;
   }
+  #s2{padding-top:0}
+  #s2 .wrap{align-items:start}
   #s2 .wrap::-webkit-scrollbar,#s3 .wrap::-webkit-scrollbar,#s4 .wrap::-webkit-scrollbar{display:none}
-  .wheel-wrap{width:min(74vw,38dvh,330px)}
+  .wheel-wrap{width:min(74vw,38dvh,330px);align-self:auto}
   .prod-spotlight{grid-template-columns:104px 1fr;gap:.85rem}
   .prod-spot-img{width:104px}
   #s2 .menu{max-height:none}
@@ -452,8 +454,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
   .order-layout{gap:1.25rem}
 }
 @media (max-height:740px) and (min-width:861px) and (min-height:541px){
-  .wheel-wrap{width:min(40vw,59dvh,460px)}
-  #s2 .panel{gap:.65rem;min-height:min(480px,74dvh)}
+  .wheel-wrap{width:min(36vw,54dvh,385px)}
+  #s2 .panel{gap:.65rem;min-height:min(460px,74dvh)}
   .prod-spotlight{min-height:118px;padding:.8rem 1rem;grid-template-columns:132px 1fr;gap:1rem}
   .prod-spot-img{width:132px}
   .menu li{padding:.36rem .65rem}
@@ -502,9 +504,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--berry)}
     <div class="big" data-split="From our|kitchen">From our kitchen</div>
     <div class="wrap">
       <div class="wheel-wrap">
-        <svg id="radialWheel" viewBox="0 0 600 600" role="img" aria-label="Product showcase wheel">
+        <svg id="radialWheel" viewBox="36 36 528 528" role="img" aria-label="Product showcase wheel">
           <defs id="wheelDefs"></defs>
-          <circle class="wheel-ring" cx="300" cy="300" r="272"/>
           <g id="wheelRotor"></g>
           <g id="wheelHub">
             <circle class="hub-circle" cx="300" cy="300" r="56"/>
